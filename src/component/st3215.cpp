@@ -1,5 +1,6 @@
 #include "rabcl/component/st3215.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 namespace rabcl
@@ -57,7 +58,9 @@ size_t St3215Protocol::BuildWrite(
 uint16_t St3215Protocol::EncodeSigned(int16_t v)
 {
   if (v < 0) {
-    return static_cast<uint16_t>(static_cast<uint16_t>(-v) | 0x8000);
+    // 符号 + 15 bit の絶対値。−32768 は表せないので −32767 に切り詰める（−0 にしない）
+    const int mag = std::min(-static_cast<int>(v), 0x7FFF);
+    return static_cast<uint16_t>(static_cast<uint16_t>(mag) | 0x8000);
   }
   return static_cast<uint16_t>(v);
 }
@@ -147,6 +150,11 @@ bool St3215::Exchange(
   }
   size_t consumed = 0;
   if (!St3215Protocol::ParseResponse(rx, static_cast<size_t>(got), resp, consumed)) {
+    ++bad_responses_;
+    return false;
+  }
+  if (resp.id != id_) {
+    ++bad_responses_;  // 別のサーボの応答（バスの取り違え）を自分のものとして読まない
     return false;
   }
   last_error_ = resp.error;

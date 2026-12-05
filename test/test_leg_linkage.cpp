@@ -39,14 +39,23 @@ TEST(LegLinkage, ForwardMatchesCadAcrossRange)
   EXPECT_NEAR(p.coupler_angle, -1.2593f, 1e-3f);
 }
 
-TEST(LegLinkage, ForwardPicksLowerBranchEverywhere)
+TEST(LegLinkage, BarAngleDecreasesMonotonically)
 {
+  // 下の枝を選び続けていれば、バー角 φ はクランク角 θ に対して単調に減る（上の枝へ跳ぶと増える）
   LegLinkage link(GAMMA);
   LegPose p;
+  bool have_prev = false;
+  float prev = 0.0f;
   for (float theta = -0.5f; theta <= 2.0f; theta += 0.05f) {
-    if (link.Forward(theta, p)) {
-      EXPECT_LT(p.bar_angle, 1.0f) << "theta " << theta;  // 上の枝は 1.45 付近（下の枝は θ = −0.5 でも 0.68）
+    if (!link.Forward(theta, p)) {
+      have_prev = false;
+      continue;
     }
+    if (have_prev) {
+      EXPECT_LT(p.bar_angle, prev) << "theta " << theta;
+    }
+    prev = p.bar_angle;
+    have_prev = true;
   }
 }
 

@@ -126,6 +126,7 @@ public:
   uint8_t id() const {return id_;}
   uint8_t last_error() const {return last_error_;}  // 応答の ERR
   uint32_t timeouts() const {return timeouts_;}     // 応答が揃わなかった回数
+  uint32_t bad_responses() const {return bad_responses_;}  // 壊れた応答、または別の ID の応答の回数
 
 private:
   // 送って応答（DATA expect バイト）を受ける。失敗なら false
@@ -137,6 +138,7 @@ private:
   uint32_t timeout_ms_;
   uint8_t last_error_ = 0;
   uint32_t timeouts_ = 0;
+  uint32_t bad_responses_ = 0;
 };
 
 }  // namespace rabcl

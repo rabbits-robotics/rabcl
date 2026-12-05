@@ -1,29 +1,33 @@
 cmake_minimum_required(VERSION 3.8)
 
+# ソースの一覧。ESP-IDF のコンポーネントと ament のライブラリで同じものを使う
+set(RABCL_SRCS
+  src/component/bno055.cpp
+  src/component/jga25_370.cpp
+  src/component/ld_20mg.cpp
+  src/component/st3215.cpp
+  src/controller/body_attitude.cpp
+  src/controller/body_posture.cpp
+  src/controller/leg_linkage.cpp
+  src/controller/command_watchdog.cpp
+  src/controller/feeder.cpp
+  src/controller/jam_recovery.cpp
+  src/controller/gimbal.cpp
+  src/controller/leg_damper.cpp
+  src/controller/omni_drive.cpp
+  src/controller/pd_gravity_ff.cpp
+  src/controller/view_target.cpp
+  src/interface/can.cpp
+  src/interface/uart.cpp
+  src/protocol/parser.cpp
+  src/protocol/protocol.cpp
+  src/utils/utils.cpp
+)
+
 # ESP-IDF のコンポーネントとして（ファームの components/rabcl に submodule で置いて）ビルドする場合
 if(ESP_PLATFORM)
   idf_component_register(
-    SRCS
-      src/component/bno055.cpp
-      src/component/jga25_370.cpp
-      src/component/ld_20mg.cpp
-      src/component/st3215.cpp
-      src/controller/body_attitude.cpp
-      src/controller/body_posture.cpp
-      src/controller/leg_linkage.cpp
-      src/controller/command_watchdog.cpp
-      src/controller/feeder.cpp
-      src/controller/jam_recovery.cpp
-      src/controller/gimbal.cpp
-      src/controller/leg_damper.cpp
-      src/controller/omni_drive.cpp
-      src/controller/pd_gravity_ff.cpp
-      src/controller/view_target.cpp
-      src/interface/can.cpp
-      src/interface/uart.cpp
-      src/protocol/parser.cpp
-      src/protocol/protocol.cpp
-      src/utils/utils.cpp
+    SRCS ${RABCL_SRCS}
     INCLUDE_DIRS include)
   return()
 endif()
@@ -42,28 +46,7 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 
-add_library(rabcl SHARED
-  src/component/bno055.cpp
-  src/component/jga25_370.cpp
-  src/component/ld_20mg.cpp
-  src/component/st3215.cpp
-  src/controller/body_attitude.cpp
-  src/controller/body_posture.cpp
-  src/controller/leg_linkage.cpp
-  src/controller/command_watchdog.cpp
-  src/controller/feeder.cpp
-  src/controller/jam_recovery.cpp
-  src/controller/gimbal.cpp
-  src/controller/leg_damper.cpp
-  src/controller/omni_drive.cpp
-  src/controller/pd_gravity_ff.cpp
-  src/controller/view_target.cpp
-  src/interface/uart.cpp
-  src/interface/can.cpp
-  src/protocol/parser.cpp
-  src/protocol/protocol.cpp
-  src/utils/utils.cpp
-)
+add_library(rabcl SHARED ${RABCL_SRCS})
 
 target_include_directories(rabcl PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

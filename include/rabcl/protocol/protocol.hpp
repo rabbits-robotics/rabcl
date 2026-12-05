@@ -68,7 +68,7 @@ struct Imu
 {
   float acc[3];    // [m/s^2]
   float gyro[3];   // [rad/s]
-  float euler[3];  // [rad] heading, roll, pitch
+  float euler[3];  // [rad] yaw, roll, pitch（REP-103。センサの向きと符号は送る側で直す）
 };
 
 struct System

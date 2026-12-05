@@ -68,6 +68,13 @@ TEST(St3215Protocol, SignedEncoding)
   EXPECT_EQ(100, P::DecodeLoad(0x0064));
 }
 
+TEST(St3215Protocol, SignedEncodingClampsMostNegative)
+{
+  // 符号 + 15 bit の絶対値なので −32768 は表せない。−0（0x8000）にせず −32767 に切り詰める
+  EXPECT_EQ(0xFFFF, P::EncodeSigned(INT16_MIN));
+  EXPECT_EQ(0xFFFF, P::EncodeSigned(-32767));
+}
+
 TEST(St3215Protocol, LittleEndian)
 {
   uint8_t b[2];
@@ -255,6 +262,26 @@ TEST(St3215, NoResponseCountsTimeout)
   St3215 s(port, 1);
   EXPECT_FALSE(s.Ping());
   EXPECT_EQ(1u, s.timeouts());
+}
+
+TEST(St3215, ResponseFromOtherIdFails)
+{
+  FakePort port;
+  port.reply = {0xFF, 0xFF, 0x02, 0x02, 0x00, 0xFB};  // ID 2 の ACK
+  St3215 s(port, 1);
+  EXPECT_FALSE(s.Ping());
+  EXPECT_EQ(1u, s.bad_responses());
+  EXPECT_EQ(0u, s.timeouts());
+}
+
+TEST(St3215, BadChecksumCountsBadResponse)
+{
+  FakePort port;
+  port.reply = {0xFF, 0xFF, 0x01, 0x02, 0x00, 0xFD};
+  St3215 s(port, 1);
+  EXPECT_FALSE(s.Ping());
+  EXPECT_EQ(1u, s.bad_responses());
+  EXPECT_EQ(0u, s.timeouts());
 }
 
 TEST(St3215, ErrorByteIsKept)

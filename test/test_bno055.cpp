@@ -691,6 +691,73 @@ TEST_F(BNO055UartDriverTest, SoftResetIsSentWithoutWaiting)
   EXPECT_EQ(driver.expected_response_len(), 0u);
 }
 
+TEST_F(BNO055UartDriverTest, DataResponseToWriteCountsError)
+{
+  BNO055UartDriver driver(BNO055Config{});
+  uint8_t tx[16];
+  uint32_t t = 0;
+  size_t n = 0;
+  for (; t <= 800 && n == 0; ++t) {
+    n = driver.Tick(t, tx, sizeof(tx));
+  }
+  ASSERT_EQ(n, 4u);  // CHIP_ID の読み
+  const std::vector<uint8_t> id = fake_.Respond(tx, n);
+  EXPECT_FALSE(driver.Feed(id.data(), id.size(), t, sample_));
+  n = 0;
+  for (; t <= 900 && n == 0; ++t) {
+    n = driver.Tick(t, tx, sizeof(tx));
+  }
+  ASSERT_EQ(n, 5u);  // OPR_MODE の書き
+  const uint8_t data_reply[3] = {0xBB, 0x01, 0x00};  // 書きに対して、読みの形（BB）の応答
+  EXPECT_FALSE(driver.Feed(data_reply, sizeof(data_reply), t, sample_));
+  EXPECT_EQ(driver.sequencer().error_count(), 1u);
+  EXPECT_FALSE(driver.sequencer().waiting());
+}
+
+TEST_F(BNO055UartDriverTest, ReadAnsweredWithWrongOrZeroLength)
+{
+  BNO055UartDriver driver(BNO055Config{});
+  uint8_t tx[16];
+  uint32_t t = 0;
+  size_t n = 0;
+  for (; t <= 800 && n == 0; ++t) {
+    n = driver.Tick(t, tx, sizeof(tx));
+  }
+  ASSERT_EQ(n, 4u);  // CHIP_ID の読み（1 バイト）
+  // 長さ 0 の応答はパーサが捨てる。結果にならないので、待ちのまま
+  const uint8_t zero_len[2] = {0xBB, 0x00};
+  EXPECT_FALSE(driver.Feed(zero_len, sizeof(zero_len), t, sample_));
+  EXPECT_TRUE(driver.sequencer().waiting());
+  EXPECT_EQ(driver.sequencer().error_count(), 0u);
+  // 頼んだ長さ（1）と違う長さ（2）の応答は失敗として数える
+  const uint8_t wrong_len[4] = {0xBB, 0x02, 0xA0, 0x00};
+  EXPECT_FALSE(driver.Feed(wrong_len, sizeof(wrong_len), t, sample_));
+  EXPECT_FALSE(driver.sequencer().waiting());
+  EXPECT_EQ(driver.sequencer().error_count(), 1u);
+}
+
+TEST_F(BNO055UartDriverTest, FeedDuringRestartIsIgnored)
+{
+  BNO055UartDriver driver(BNO055Config{});
+  Run(driver, 0, 800);
+  ASSERT_TRUE(driver.sequencer().running());
+  uint8_t tx[16];
+  Run(driver, 801, 810);
+  ASSERT_EQ(driver.Tick(811, tx, sizeof(tx)), 4u);  // データ読み。応答が来る前に Restart
+  const std::vector<uint8_t> late = fake_.Respond(tx, 4);
+  driver.Restart(812);
+  // Restart のあとに届いた応答は捨てる（サンプルにしない、エラーにも数えない）
+  EXPECT_FALSE(driver.Feed(late.data(), late.size(), 813, sample_));
+  EXPECT_EQ(driver.sequencer().state(), BNO055Sequencer::State::SOFT_RESET);
+  EXPECT_EQ(driver.sequencer().error_count(), 0u);
+  // 次の Tick でソフトリセットを送り、起動待ちへ。その間のバイトも捨てる
+  ASSERT_EQ(driver.Tick(814, tx, sizeof(tx)), 5u);
+  EXPECT_EQ(std::vector<uint8_t>(tx, tx + 5), Bytes({0xAA, 0x00, 0x3F, 0x01, 0x20}));
+  EXPECT_EQ(driver.sequencer().state(), BNO055Sequencer::State::BOOT_WAIT);
+  EXPECT_FALSE(driver.Feed(late.data(), late.size(), 815, sample_));
+  EXPECT_EQ(driver.sequencer().state(), BNO055Sequencer::State::BOOT_WAIT);
+}
+
 TEST_F(BNO055UartDriverTest, LastRequestMs)
 {
   BNO055UartDriver driver(BNO055Config{});
