@@ -57,6 +57,63 @@ TEST_F(OmniDriveTest, WithOffsetRotation)
         std::abs(bl1 - bl2) < 1e-9);
 }
 
+// ---- CalcBodyVel: CalcVel（offset_rot = 0）の逆 ----
+
+// (vx, vy, wz) を CalcVel に通した 4 輪を CalcBodyVel に入れると、元に戻る
+void ExpectRoundTrip(OmniDrive & omni, double vx, double vy, double wz)
+{
+  double fr, fl, br, bl;
+  omni.CalcVel(vx, vy, wz, fr, fl, br, bl);
+  double out_x = 99.0;
+  double out_y = 99.0;
+  double out_z = 99.0;
+  omni.CalcBodyVel(fr, fl, br, bl, out_x, out_y, out_z);
+  EXPECT_NEAR(out_x, vx, 1e-9);
+  EXPECT_NEAR(out_y, vy, 1e-9);
+  EXPECT_NEAR(out_z, wz, 1e-9);
+}
+
+TEST_F(OmniDriveTest, CalcBodyVelInvertsForward)
+{
+  ExpectRoundTrip(omni_, 0.5, 0.0, 0.0);
+}
+
+TEST_F(OmniDriveTest, CalcBodyVelInvertsSideways)
+{
+  ExpectRoundTrip(omni_, 0.0, -0.3, 0.0);
+}
+
+TEST_F(OmniDriveTest, CalcBodyVelInvertsRotation)
+{
+  ExpectRoundTrip(omni_, 0.0, 0.0, 2.0);
+}
+
+TEST_F(OmniDriveTest, CalcBodyVelInvertsCombined)
+{
+  ExpectRoundTrip(omni_, 0.4, -0.2, 1.5);
+}
+
+TEST_F(OmniDriveTest, CalcBodyVelIsFiniteForInconsistentWheels)
+{
+  // 1 輪だけ回っている（4 輪が矛盾する）。最小二乗の答えが有限で返る
+  double vx, vy, vz;
+  omni_.CalcBodyVel(10.0, 0.0, 0.0, 0.0, vx, vy, vz);
+  EXPECT_TRUE(std::isfinite(vx));
+  EXPECT_TRUE(std::isfinite(vy));
+  EXPECT_NEAR(vz, 2.5 * kWheelD / kBodyD, 1e-12);  // 4 輪の平均が旋回分
+}
+
+TEST_F(OmniDriveTest, CalcBodyVelOfZeroIsZero)
+{
+  double vx = 99.0;
+  double vy = 99.0;
+  double vz = 99.0;
+  omni_.CalcBodyVel(0.0, 0.0, 0.0, 0.0, vx, vy, vz);
+  EXPECT_DOUBLE_EQ(vx, 0.0);
+  EXPECT_DOUBLE_EQ(vy, 0.0);
+  EXPECT_DOUBLE_EQ(vz, 0.0);
+}
+
 }  // namespace rabcl
 
 int main(int argc, char ** argv)
