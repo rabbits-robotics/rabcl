@@ -40,7 +40,7 @@ void BodyPosture::Solve(float height, float roll, float pitch, float yaw_offset,
   }
   for (int i = 0; i < 4; ++i) {
     // 片側下げ: 一番高くなる脚を車高の位置に置き、他の脚をその分だけ下げる。
-    // しゃがみとリーンは同時に起きないので、可動域の下側を共用して車高を高く取れる（設計 2026-11-30）
+    // しゃがみとリーンは同時に起きないので、可動域の下側を共用して車高を高く取れる
     const float drop = Clamp(base + (delta[i] - delta_max), config_.drop_min, config_.drop_max);
     if (!linkage_.Inverse(drop, out[i])) {
       out[i] = (drop - config_.drop_min) < (config_.drop_max - drop) ? theta_min_ : theta_max_;

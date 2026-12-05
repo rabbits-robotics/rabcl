@@ -25,7 +25,7 @@ struct MitCommand
 // 脚 1 本のアクティブダンパ: 目標角をランプで追いかけ、弱い kp / kd + tff の MIT 指令を作る。
 // tff = 荷重分（load_torque、呼び出し側が「荷重 [N] × LegLinkage::DropJacobian(angle)」で作る）+ 摩擦分。
 // 摩擦分 = friction_ff × clamp(差 / friction_band, −1, +1)。if で ±friction_ff を切り替えると境界で
-// ON / OFF を繰り返して小さく振動する（2026-11-01 の実機、差が不感帯の縁に乗った脚が 15 Hz で揺れた）
+// ON / OFF を繰り返して小さく振動する（実機で、差が不感帯の縁に乗った脚が 15 Hz で揺れた）
 class LegDamper
 {
 public:

@@ -77,7 +77,7 @@ JamRecovery::Action JamRecovery::Observe(
       state_ = State::RETRYING;
       started_s_ = now_s;
     } else if (now_s - started_s_ > config_.timeout_s) {
-      // 後ろにも動けない。目標が前にあるまま JAMMED に入ると押し続けて保護に落ちる（実機 2026-11-21）ので
+      // 後ろにも動けない。目標が前にあるまま JAMMED に入ると押し続けて保護に落ちる（実機で起きた）ので
       // トルクを切って位相合わせからやり直してもらう
       ++jams_;
       ++tries_;
