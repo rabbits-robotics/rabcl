@@ -6,6 +6,7 @@ set(RABCL_SRCS
   src/component/jga25_370.cpp
   src/component/ld_20mg.cpp
   src/component/st3215.cpp
+  src/controller/angle_pid.cpp
   src/controller/body_attitude.cpp
   src/controller/body_posture.cpp
   src/controller/leg_linkage.cpp
@@ -113,6 +114,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_leg_damper test/test_leg_damper.cpp)
   target_link_libraries(test_leg_damper rabcl)
+
+  ament_add_gtest(test_angle_pid test/test_angle_pid.cpp)
+  target_link_libraries(test_angle_pid rabcl)
 
   ament_add_gtest(test_feeder test/test_feeder.cpp)
   target_link_libraries(test_feeder rabcl)
