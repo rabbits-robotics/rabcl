@@ -1,4 +1,8 @@
 #include <gtest/gtest.h>
+
+#include <cmath>
+#include <limits>
+
 #include "rabcl/utils/utils.hpp"
 
 namespace rabcl
@@ -99,6 +103,75 @@ TEST(UtilsTest, WrapPi)
   EXPECT_FLOAT_EQ(Utils::WrapPi(1.0f), 1.0f);
   EXPECT_LE(std::fabs(Utils::WrapPi(pi)), pi);
   EXPECT_NEAR(std::fabs(Utils::WrapPi(7.0f * pi)), pi, 1e-4f);
+}
+
+TEST(UtilsTest, LimitNormKeepsShortVector)
+{
+  double x = 0.3;
+  double y = -0.4;
+  Utils::LimitNorm(x, y, 1.0);
+  EXPECT_DOUBLE_EQ(x, 0.3);
+  EXPECT_DOUBLE_EQ(y, -0.4);
+}
+
+TEST(UtilsTest, LimitNormKeepsVectorOnTheLimit)
+{
+  double x = 1.0;
+  double y = 0.0;
+  Utils::LimitNorm(x, y, 1.0);
+  EXPECT_DOUBLE_EQ(x, 1.0);
+  EXPECT_DOUBLE_EQ(y, 0.0);
+}
+
+TEST(UtilsTest, LimitNormShrinksLongVectorKeepingDirection)
+{
+  double x = 1.0;
+  double y = 1.0;
+  Utils::LimitNorm(x, y, 1.0);
+  EXPECT_NEAR(x, std::sqrt(0.5), 1e-12);
+  EXPECT_NEAR(y, std::sqrt(0.5), 1e-12);
+
+  x = 3.0;
+  y = -4.0;
+  Utils::LimitNorm(x, y, 0.5);
+  EXPECT_NEAR(x, 0.3, 1e-12);
+  EXPECT_NEAR(y, -0.4, 1e-12);
+}
+
+TEST(UtilsTest, LimitNormZeroOrNegativeLimitGivesZero)
+{
+  double x = 0.3;
+  double y = -0.4;
+  Utils::LimitNorm(x, y, 0.0);
+  EXPECT_DOUBLE_EQ(x, 0.0);
+  EXPECT_DOUBLE_EQ(y, 0.0);
+
+  x = 0.3;
+  y = -0.4;
+  Utils::LimitNorm(x, y, -1.0);
+  EXPECT_DOUBLE_EQ(x, 0.0);
+  EXPECT_DOUBLE_EQ(y, 0.0);
+}
+
+TEST(UtilsTest, LimitNormNonFiniteGivesZero)
+{
+  double x = std::nan("");
+  double y = 0.4;
+  Utils::LimitNorm(x, y, 1.0);
+  EXPECT_DOUBLE_EQ(x, 0.0);
+  EXPECT_DOUBLE_EQ(y, 0.0);
+
+  x = 0.3;
+  y = std::numeric_limits<double>::infinity();
+  Utils::LimitNorm(x, y, 1.0);
+  EXPECT_DOUBLE_EQ(x, 0.0);
+  EXPECT_DOUBLE_EQ(y, 0.0);
+
+  x = 0.3;
+  y = 0.4;
+  Utils::LimitNorm(x, y, std::nan(""));
+  EXPECT_DOUBLE_EQ(x, 0.0);
+  EXPECT_DOUBLE_EQ(y, 0.0);
 }
 
 }  // namespace rabcl

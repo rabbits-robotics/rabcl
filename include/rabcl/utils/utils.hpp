@@ -22,6 +22,10 @@ public:
   // 角度を [-pi, pi) に正規化する
   static float WrapPi(float angle);
 
+  // ベクトル (x, y) の大きさを max_norm までに縮める（向きは保つ）。
+  // max_norm が 0 以下のとき、どれかが有限でないときは (0, 0) にする
+  static void LimitNorm(double & x, double & y, double max_norm);
+
   static void SetRandomSeed(uint32_t seed);
   static uint32_t Random();
   static float RandomFloat(float min, float max);

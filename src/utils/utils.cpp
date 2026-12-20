@@ -54,6 +54,21 @@ float Utils::WrapPi(float angle)
   return angle - two_pi * std::floor((angle + static_cast<float>(M_PI)) / two_pi);
 }
 
+void Utils::LimitNorm(double & x, double & y, double max_norm)
+{
+  const double norm = std::hypot(x, y);
+  if (!std::isfinite(norm) || !(max_norm > 0.0)) {
+    x = 0.0;
+    y = 0.0;
+    return;
+  }
+  if (norm > max_norm) {
+    const double scale = max_norm / norm;
+    x *= scale;
+    y *= scale;
+  }
+}
+
 void Utils::SetRandomSeed(uint32_t seed)
 {
   xorshift_state_ = (seed == 0) ? 1 : seed;
