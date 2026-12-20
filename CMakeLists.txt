@@ -20,6 +20,7 @@ set(RABCL_SRCS
   src/controller/omni_drive.cpp
   src/controller/pd_gravity_ff.cpp
   src/controller/view_target.cpp
+  src/controller/wheel_ramp.cpp
   src/interface/can.cpp
   src/interface/uart.cpp
   src/protocol/parser.cpp
@@ -145,6 +146,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_attitude_filter test/test_attitude_filter.cpp)
   target_link_libraries(test_attitude_filter rabcl)
+
+  ament_add_gtest(test_wheel_ramp test/test_wheel_ramp.cpp)
+  target_link_libraries(test_wheel_ramp rabcl)
 endif()
 
 ament_package()
