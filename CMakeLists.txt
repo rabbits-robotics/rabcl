@@ -5,8 +5,10 @@ set(RABCL_SRCS
   src/component/bno055.cpp
   src/component/jga25_370.cpp
   src/component/ld_20mg.cpp
+  src/component/lsm6ds3tr_c.cpp
   src/component/st3215.cpp
   src/controller/angle_pid.cpp
+  src/controller/attitude_filter.cpp
   src/controller/body_attitude.cpp
   src/controller/body_posture.cpp
   src/controller/leg_linkage.cpp
@@ -134,6 +136,15 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_command_watchdog test/test_command_watchdog.cpp)
   target_link_libraries(test_command_watchdog rabcl)
+
+  ament_add_gtest(test_axis_map test/test_axis_map.cpp)
+  target_link_libraries(test_axis_map rabcl)
+
+  ament_add_gtest(test_lsm6ds3tr_c test/test_lsm6ds3tr_c.cpp)
+  target_link_libraries(test_lsm6ds3tr_c rabcl)
+
+  ament_add_gtest(test_attitude_filter test/test_attitude_filter.cpp)
+  target_link_libraries(test_attitude_filter rabcl)
 endif()
 
 ament_package()
