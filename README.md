@@ -25,7 +25,7 @@ STM32（PlatformIO + STM32Cube）は `lib/` に入れる。PlatformIO が `lib/`
 git submodule add https://github.com/rabbits-robotics/rabcl.git lib/rabcl
 ```
 
-ESP32（PlatformIO + ESP-IDF）は `components/` に入れ、`src/CMakeLists.txt` の `REQUIRES` に `rabcl` を足す。`CMakeLists.txt` が ESP-IDF のコンポーネントとしても動く。ESP-IDF のドライバを包んだクラスは [rabcl_esp32](https://github.com/rabbits-robotics/rabcl_esp32) にある。
+ESP32（PlatformIO + ESP-IDF）は `components/` に入れ、`src/CMakeLists.txt` の `REQUIRES` に `rabcl` を足す。`CMakeLists.txt` が ESP-IDF のコンポーネントとしても動く。
 
 ```bash
 git submodule add https://github.com/rabbits-robotics/rabcl.git components/rabcl
@@ -33,7 +33,7 @@ git submodule add https://github.com/rabbits-robotics/rabcl.git components/rabcl
 
 ### ROS 2 から
 
-`rabbits_ws` の `default_package_list.repos` と、`rabbits_bringup` の `機体名.repos` に追加する。ROS 2 のメッセージとの変換は [rabcl_ros2](https://github.com/rabbits-robotics/rabcl_ros2) にある。
+`rabbits_ws` の `default_package_list.repos` と、`rabbits_bringup` の `機体名.repos` に追加する。
 
 ## ビルド・テスト
 
