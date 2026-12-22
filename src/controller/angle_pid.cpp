@@ -34,4 +34,10 @@ void AnglePid::Reset()
 {
   integral_ = 0.0f;
 }
+
+void AnglePid::SetConfig(const AnglePidConfig & config)
+{
+  config_ = config;
+  integral_ = std::clamp(integral_, -config_.integral_max, config_.integral_max);
+}
 }  // namespace rabcl

@@ -40,6 +40,12 @@ public:
   Attitude Get() const;
   void Reset();
 
+  // IMU の向きを、IMU の角速度 gyro（センサの座標。x 前、y 左、z 上 [rad/s]）で lead [s] だけ先へ進める。
+  // IMU の値が遅れて届く分を補うのに使う（進めた値を UpdateFromImu / AnchorImu の両方に渡す）。
+  // 進めるのは yaw と pitch（roll はそのまま）。lead が 0 以下 / 有限でない、角速度が有限でない、
+  // 真上 / 真下を向いていて yaw が決まらないときは、進めない
+  static Attitude Lead(const Attitude & imu, const float gyro[3], float lead);
+
 private:
   Attitude body_ = {0.0f, 0.0f, 0.0f};
   float imu_yaw_offset_ = 0.0f;  // IMU の yaw に足して胴体の基準に合わせる量

@@ -1,5 +1,7 @@
 #include "rabcl/controller/body_attitude.hpp"
 
+#include <cmath>
+
 #include "rabcl/utils/utils.hpp"
 
 namespace rabcl
@@ -16,6 +18,30 @@ void BodyAttitude::UpdateFromImu(const Attitude & imu, const NeckAngles & joint_
   }
   body_.pitch = imu.pitch - joint_at_imu_time.pitch;
   body_.roll = imu.roll - joint_at_imu_time.roll;
+}
+
+Attitude BodyAttitude::Lead(const Attitude & imu, const float gyro[3], float lead)
+{
+  // yaw が決まらなくなる手前（pitch が ±84° より先）では進めない
+  static constexpr float COS_PITCH_MIN = 0.1f;
+  const float cos_pitch = std::cos(imu.pitch);
+  if (!std::isfinite(lead) || lead <= 0.0f || !std::isfinite(gyro[1]) || !std::isfinite(gyro[2]) ||
+    !std::isfinite(cos_pitch) || std::fabs(cos_pitch) < COS_PITCH_MIN)
+  {
+    return imu;
+  }
+  // センサの角速度 → yaw / pitch の変化の速さ（ZYX のオイラー角）
+  const float sin_roll = std::sin(imu.roll);
+  const float cos_roll = std::cos(imu.roll);
+  const float yaw_rate = (sin_roll * gyro[1] + cos_roll * gyro[2]) / cos_pitch;
+  const float pitch_rate = cos_roll * gyro[1] - sin_roll * gyro[2];
+  if (!std::isfinite(yaw_rate) || !std::isfinite(pitch_rate)) {
+    return imu;
+  }
+  Attitude led = imu;
+  led.yaw = Utils::WrapPi(imu.yaw + yaw_rate * lead);
+  led.pitch = imu.pitch + pitch_rate * lead;
+  return led;
 }
 
 void BodyAttitude::AnchorImu(const Attitude & imu, const NeckAngles & joint_at_imu_time)

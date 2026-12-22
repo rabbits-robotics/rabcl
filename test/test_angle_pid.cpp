@@ -177,6 +177,53 @@ TEST_F(AnglePidTest, NonPositiveDtDoesNotIntegrate)
   EXPECT_FLOAT_EQ(pid_.integral(), 0.0f);
 }
 
+// ゲインを、動かしたまま差し替える
+TEST_F(AnglePidTest, SetConfigChangesGains)
+{
+  AnglePidConfig config = config_;
+  config.kp = 200.0f;
+  config.kd = 30.0f;
+  config.output_max = 50.0f;
+  pid_.SetConfig(config);
+  EXPECT_FLOAT_EQ(pid_.config().kp, 200.0f);
+  EXPECT_FLOAT_EQ(pid_.Calc(0.2f, 0.0f, 0.0f, 1.0f, 0.0f), 10.0f);  // 200 * 0.2 − 30 * 1.0
+  EXPECT_FLOAT_EQ(pid_.Calc(0.5f, 0.0f, 0.0f, 0.0f, 0.0f), 50.0f);  // 新しい上限
+}
+
+// ki を差し替えても、積もった積分（出力の単位）はそのまま = 出力が跳ばない
+TEST_F(AnglePidTest, SetConfigKeepsIntegral)
+{
+  for (int i = 0; i < 10; ++i) {
+    pid_.Calc(0.1f, 0.0f, 0.0f, 0.0f, 0.01f);
+  }
+  const float before = pid_.Calc(0.1f, 0.0f, 0.0f, 0.0f, 0.0f);
+  AnglePidConfig config = config_;
+  config.ki = 2000.0f;
+  pid_.SetConfig(config);
+  EXPECT_NEAR(pid_.integral(), 2.0f, 1e-4f);
+  EXPECT_FLOAT_EQ(pid_.Calc(0.1f, 0.0f, 0.0f, 0.0f, 0.0f), before);
+}
+
+// 積分の上限を下げたら、積もった分をその場で切る
+TEST_F(AnglePidTest, SetConfigClampsIntegralToNewLimit)
+{
+  for (int i = 0; i < 100; ++i) {
+    pid_.Calc(0.1f, 0.0f, 0.0f, 0.0f, 0.01f);
+  }
+  EXPECT_NEAR(pid_.integral(), 20.0f, 1e-3f);
+  AnglePidConfig config = config_;
+  config.integral_max = 5.0f;
+  pid_.SetConfig(config);
+  EXPECT_FLOAT_EQ(pid_.integral(), 5.0f);
+  for (int i = 0; i < 100; ++i) {
+    pid_.Calc(-0.1f, 0.0f, 0.0f, 0.0f, 0.01f);
+  }
+  EXPECT_FLOAT_EQ(pid_.integral(), -5.0f);
+  config.integral_max = 1.0f;
+  pid_.SetConfig(config);
+  EXPECT_FLOAT_EQ(pid_.integral(), -1.0f);
+}
+
 }  // namespace rabcl
 
 int main(int argc, char ** argv)

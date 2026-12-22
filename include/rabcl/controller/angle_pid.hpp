@@ -30,6 +30,9 @@ public:
   // 上限で切ったあとの出力を返す。dt [s] が 0 以下なら、積分を進めない
   float Calc(float pos_target, float vel_target, float pos_actual, float vel_actual, float dt);
   void Reset();  // 積分を 0 に戻す（起動時、復帰時）
+  // ゲインと上限を、動かしたまま差し替える。積もった積分は残し、新しい上限で切る
+  void SetConfig(const AnglePidConfig & config);
+  const AnglePidConfig & config() const {return config_;}
   float integral() const {return integral_;}
 
 private:

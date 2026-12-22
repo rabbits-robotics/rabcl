@@ -8,6 +8,7 @@ set(RABCL_SRCS
   src/component/lsm6ds3tr_c.cpp
   src/component/st3215.cpp
   src/controller/angle_pid.cpp
+  src/controller/angle_rate.cpp
   src/controller/attitude_filter.cpp
   src/controller/body_attitude.cpp
   src/controller/body_posture.cpp
@@ -17,6 +18,7 @@ set(RABCL_SRCS
   src/controller/jam_recovery.cpp
   src/controller/gimbal.cpp
   src/controller/leg_damper.cpp
+  src/controller/motion_sequence.cpp
   src/controller/omni_drive.cpp
   src/controller/pd_gravity_ff.cpp
   src/controller/view_target.cpp
@@ -25,6 +27,7 @@ set(RABCL_SRCS
   src/interface/uart.cpp
   src/protocol/parser.cpp
   src/protocol/protocol.cpp
+  src/utils/response_meter.cpp
   src/utils/utils.cpp
 )
 
@@ -149,6 +152,15 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_wheel_ramp test/test_wheel_ramp.cpp)
   target_link_libraries(test_wheel_ramp rabcl)
+
+  ament_add_gtest(test_angle_rate test/test_angle_rate.cpp)
+  target_link_libraries(test_angle_rate rabcl)
+
+  ament_add_gtest(test_motion_sequence test/test_motion_sequence.cpp)
+  target_link_libraries(test_motion_sequence rabcl)
+
+  ament_add_gtest(test_response_meter test/test_response_meter.cpp)
+  target_link_libraries(test_response_meter rabcl)
 endif()
 
 ament_package()
