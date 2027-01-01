@@ -3,9 +3,12 @@ cmake_minimum_required(VERSION 3.8)
 # ソースの一覧。ESP-IDF のコンポーネントと ament のライブラリで同じものを使う
 set(RABCL_SRCS
   src/component/bno055.cpp
+  src/component/damiao_motor.cpp
   src/component/jga25_370.cpp
   src/component/ld_20mg.cpp
+  src/component/lk_motor.cpp
   src/component/lsm6ds3tr_c.cpp
+  src/component/motor_base.cpp
   src/component/st3215.cpp
   src/controller/angle_pid.cpp
   src/controller/angle_rate.cpp
@@ -96,6 +99,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_can test/test_can.cpp)
   target_link_libraries(test_can rabcl)
+
+  ament_add_gtest(test_motor test/test_motor.cpp)
+  target_link_libraries(test_motor rabcl)
 
   ament_add_gtest(test_bno055 test/test_bno055.cpp)
   target_link_libraries(test_bno055 rabcl)
