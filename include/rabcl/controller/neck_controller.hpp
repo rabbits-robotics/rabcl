@@ -48,7 +48,7 @@ struct BodyMotion
 };
 
 // 首（胴体側から Yaw → Pitch の順に付いた 2 軸）の制御。Yaw はトルク、Pitch は MIT で動かす。
-// 関節に指令を送る番が来るたびに呼び、返った答えをそのまま送る。
+// 関節に指令を送る番が来るたびに呼び、返った出力をそのまま送る。
 // 胴体の向きをどう求めたか、胴体がなぜ回っているかは知らない。
 // 別のタスクから使うときの排他は、使う側で行う
 class NeckController
@@ -56,13 +56,13 @@ class NeckController
 public:
   explicit NeckController(const NeckConfig & config);
 
-  // 答えの target は、なだらかにしたあとの関節角の目標。
+  // 出力の target は、なだらかにしたあとの関節角の目標。
   // フィードバックが無い間と途絶中は SKIP、フィードバックがそろうまでと目標が無い間は IDLE。
   // そのあとの最初の指示は、いつも今の角度から始める
-  JointAnswer AnswerYaw(
+  JointOutput UpdateYaw(
     const YawTarget & target, const BodyMotion & body, const JointStatus & yaw, int64_t now_us);
   // フィードバックが無い間、途絶中、イネーブルの前は SKIP、目標が無い間は IDLE
-  JointAnswer AnswerPitch(
+  JointOutput UpdatePitch(
     const PitchTarget & target, const Attitude & body, const JointStatus & pitch) const;
 
 private:

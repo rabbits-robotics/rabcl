@@ -58,21 +58,21 @@ void OmniChassis::SetMode(bool spin, bool powered)
   ramp_.SetMode(spin, powered);
 }
 
-JointAnswer OmniChassis::Advance(int wheel, const WheelSpeeds & goal, int64_t now_us)
+JointOutput OmniChassis::Update(int wheel, const WheelSpeeds & goal, int64_t now_us)
 {
-  JointAnswer answer;
+  JointOutput output;
   if (wheel < 0 || wheel >= WheelRamp::WHEEL_COUNT) {
-    return answer;  // SKIP
+    return output;  // SKIP
   }
   const float dt = started_ ?
     std::clamp(static_cast<float>(now_us - last_us_) / 1e6f, 0.0f, config_.dt_max_s) : 0.0f;
   last_us_ = now_us;
   started_ = true;
   ramp_.Update(goal.value, dt);
-  answer.action = JointAction::COMMAND;
-  answer.command.velocity = ramp_.GetWheel(wheel);
-  answer.target = answer.command.velocity;
-  return answer;
+  output.action = JointAction::COMMAND;
+  output.command.velocity = ramp_.GetWheel(wheel);
+  output.target = output.command.velocity;
+  return output;
 }
 
 bool OmniChassis::IsTrackingYaw() const

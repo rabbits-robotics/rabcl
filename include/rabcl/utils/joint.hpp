@@ -49,8 +49,8 @@ enum class JointAction : uint8_t
   COMMAND   // command を送る
 };
 
-// 「この関節に何を送るか」への、制御の答え
-struct JointAnswer
+// 「この関節に何を送るか」への、制御の出力
+struct JointOutput
 {
   JointAction action = JointAction::SKIP;
   JointCommand command;

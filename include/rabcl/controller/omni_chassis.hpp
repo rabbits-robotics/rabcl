@@ -37,23 +37,23 @@ struct WheelSpeeds
   float value[WheelRamp::WHEEL_COUNT];
 };
 
-// オムニ 4 輪の足回りの制御。車輪に指令を送る番が来るたびに、IsReady → Distribute → Advance の順に呼ぶ。
+// オムニ 4 輪の足回りの制御。車輪に指令を送る番が来るたびに、IsReady → Distribute → Update の順に呼ぶ。
 // SetMode は制御の周期ごとに呼ぶ。別のタスクから使うときの排他は、使う側で行う（要るのは SetMode から下だけ）
 class OmniChassis
 {
 public:
   explicit OmniChassis(const OmniChassisConfig & config);
 
-  // この車輪に指令を送ってよいか。false なら何も送らず、Advance も呼ばない
+  // この車輪に指令を送ってよいか。false なら何も送らず、Update も呼ばない
   static bool IsReady(const JointStatus & wheel);
   // 指令を 4 輪の速度に分ける。上限もここで掛ける。neck_yaw [rad] は首 Yaw の今の関節角
   WheelSpeeds Distribute(const ChassisCommand & command, float neck_yaw) const;
 
   // spin: 無限回転のモード（指令が途絶えている間は false）。powered: 車輪が動ける
   void SetMode(bool spin, bool powered);
-  // 4 輪の速度を goal へ近づけ、車輪 wheel（0〜3）への答えを返す。経過時間は 4 輪で共通。
+  // 4 輪の速度を goal へ近づけ、車輪 wheel（0〜3）への出力を返す。経過時間は 4 輪で共通。
   // wheel が範囲の外なら SKIP で、何も進めない
-  JointAnswer Advance(int wheel, const WheelSpeeds & goal, int64_t now_us);
+  JointOutput Update(int wheel, const WheelSpeeds & goal, int64_t now_us);
   // 胴体の向きを追うか。無限回転中と、切ったあと車輪の旋回が収まるまでの間だけ true
   bool IsTrackingYaw() const;
   // 胴体の回る速さ [rad/s]。向きを追っていなければ 0

@@ -137,7 +137,7 @@ TEST(OmniChassis, FollowsView)
   EXPECT_NEAR(body.y, 0.5, 1e-5);
 }
 
-TEST(OmniChassis, AnswersEachWheel)
+TEST(OmniChassis, OutputsEachWheel)
 {
   OmniChassisConfig config = Config();
   config.wheel_accel_max = 0.0f;  // すぐ目標に着く
@@ -145,10 +145,10 @@ TEST(OmniChassis, AnswersEachWheel)
   chassis.SetMode(false, true);
   const WheelSpeeds goal = {{1.0f, -2.0f, 3.0f, -4.0f}};
   for (int i = 0; i < 4; ++i) {
-    const JointAnswer answer = chassis.Advance(i, goal, START_US + i * SLOT_US);
-    EXPECT_EQ(answer.action, JointAction::COMMAND);
-    EXPECT_EQ(answer.command.velocity, goal.value[i]);
-    EXPECT_EQ(answer.target, goal.value[i]);
+    const JointOutput output = chassis.Update(i, goal, START_US + i * SLOT_US);
+    EXPECT_EQ(output.action, JointAction::COMMAND);
+    EXPECT_EQ(output.command.velocity, goal.value[i]);
+    EXPECT_EQ(output.target, goal.value[i]);
   }
 }
 
@@ -156,21 +156,21 @@ TEST(OmniChassis, SkipsUnknownWheel)
 {
   OmniChassis chassis(Config());
   chassis.SetMode(false, true);
-  chassis.Advance(0, TEN, START_US);
-  EXPECT_EQ(chassis.Advance(-1, TEN, START_US + SLOT_US).action, JointAction::SKIP);
-  EXPECT_EQ(chassis.Advance(4, TEN, START_US + SLOT_US).action, JointAction::SKIP);
-  EXPECT_NEAR(chassis.Advance(0, TEN, START_US + 2 * SLOT_US).target, 0.12f, 1e-5f);
+  chassis.Update(0, TEN, START_US);
+  EXPECT_EQ(chassis.Update(-1, TEN, START_US + SLOT_US).action, JointAction::SKIP);
+  EXPECT_EQ(chassis.Update(4, TEN, START_US + SLOT_US).action, JointAction::SKIP);
+  EXPECT_NEAR(chassis.Update(0, TEN, START_US + 2 * SLOT_US).target, 0.12f, 1e-5f);
 }
 
 TEST(OmniChassis, SharesElapsedTimeOverWheels)
 {
   OmniChassis chassis(Config());
   chassis.SetMode(false, true);
-  chassis.Advance(3, TEN, START_US);
-  JointAnswer answer;
+  chassis.Update(3, TEN, START_US);
+  JointOutput output;
   for (int i = 0; i < 4; ++i) {
-    answer = chassis.Advance(i, TEN, START_US + (i + 1) * SLOT_US);
-    EXPECT_NEAR(answer.target, 0.06f * static_cast<float>(i + 1), 1e-5f) << i;
+    output = chassis.Update(i, TEN, START_US + (i + 1) * SLOT_US);
+    EXPECT_NEAR(output.target, 0.06f * static_cast<float>(i + 1), 1e-5f) << i;
   }
 }
 
@@ -178,15 +178,15 @@ TEST(OmniChassis, FirstCallDoesNotJump)
 {
   OmniChassis chassis(Config());
   chassis.SetMode(false, true);
-  EXPECT_EQ(chassis.Advance(0, TEN, START_US).target, 0.0f);
+  EXPECT_EQ(chassis.Update(0, TEN, START_US).target, 0.0f);
 }
 
 TEST(OmniChassis, GapDoesNotJump)
 {
   OmniChassis chassis(Config());
   chassis.SetMode(false, true);
-  chassis.Advance(0, TEN, START_US);
-  EXPECT_NEAR(chassis.Advance(0, TEN, START_US + 1000000).target, 3.0f, 1e-5f);
+  chassis.Update(0, TEN, START_US);
+  EXPECT_NEAR(chassis.Update(0, TEN, START_US + 1000000).target, 3.0f, 1e-5f);
 }
 
 TEST(OmniChassis, KeepsStepAfterHours)
@@ -194,10 +194,10 @@ TEST(OmniChassis, KeepsStepAfterHours)
   OmniChassis chassis(Config());
   chassis.SetMode(false, true);
   const int64_t late_us = 7200000000;
-  chassis.Advance(0, TEN, late_us);
+  chassis.Update(0, TEN, late_us);
   for (int i = 1; i <= 20; ++i) {
     EXPECT_NEAR(
-      chassis.Advance(0, TEN, late_us + i * SLOT_US).target, 0.06f * static_cast<float>(i), 1e-5f);
+      chassis.Update(0, TEN, late_us + i * SLOT_US).target, 0.06f * static_cast<float>(i), 1e-5f);
   }
 }
 
@@ -212,19 +212,19 @@ TEST(OmniChassis, TracksYawUntilSettled)
   chassis.SetMode(true, true);
   EXPECT_TRUE(chassis.IsTrackingYaw());
   for (int i = 0; i < 500; ++i) {
-    chassis.Advance(i % 4, spinning, now_us += SLOT_US);
+    chassis.Update(i % 4, spinning, now_us += SLOT_US);
   }
   EXPECT_NEAR(chassis.GetYawRate(), SPIN, 1e-4f);
 
   // 切った直後は、まだ回っている
   chassis.SetMode(false, true);
   for (int i = 0; i < 100; ++i) {
-    chassis.Advance(i % 4, ZERO, now_us += SLOT_US);
+    chassis.Update(i % 4, ZERO, now_us += SLOT_US);
   }
   EXPECT_TRUE(chassis.IsTrackingYaw());
   EXPECT_GT(chassis.GetYawRate(), 1.0f);
   for (int i = 0; i < 300; ++i) {
-    chassis.Advance(i % 4, ZERO, now_us += SLOT_US);
+    chassis.Update(i % 4, ZERO, now_us += SLOT_US);
   }
   EXPECT_FALSE(chassis.IsTrackingYaw());
   EXPECT_EQ(chassis.GetYawRate(), 0.0f);
@@ -238,7 +238,7 @@ TEST(OmniChassis, DoesNotTrackNormalTurn)
   const WheelSpeeds turning = chassis.Distribute(Command(0.0f, 0.0f, 2.0f), 0.0f);
   float speed = 0.0f;
   for (int i = 0; i < 500; ++i) {
-    speed = chassis.Advance(i % 4, turning, START_US + i * SLOT_US).target;
+    speed = chassis.Update(i % 4, turning, START_US + i * SLOT_US).target;
   }
   EXPECT_LT(speed, -5.0f);
   EXPECT_FALSE(chassis.IsTrackingYaw());
@@ -251,13 +251,13 @@ TEST(OmniChassis, ResetsWhenUnpowered)
   int64_t now_us = START_US;
   chassis.SetMode(true, true);
   for (int i = 0; i < 500; ++i) {
-    chassis.Advance(i % 4, TEN, now_us += SLOT_US);
+    chassis.Update(i % 4, TEN, now_us += SLOT_US);
   }
   chassis.SetMode(false, false);
   EXPECT_FALSE(chassis.IsTrackingYaw());
   EXPECT_EQ(chassis.GetYawRate(), 0.0f);
   chassis.SetMode(false, true);
-  EXPECT_NEAR(chassis.Advance(0, TEN, now_us += SLOT_US).target, 0.06f, 1e-5f);
+  EXPECT_NEAR(chassis.Update(0, TEN, now_us += SLOT_US).target, 0.06f, 1e-5f);
 }
 }  // namespace rabcl
 
