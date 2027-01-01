@@ -22,6 +22,7 @@ set(RABCL_SRCS
   src/controller/gimbal.cpp
   src/controller/leg_damper.cpp
   src/controller/motion_sequence.cpp
+  src/controller/neck_controller.cpp
   src/controller/omni_drive.cpp
   src/controller/pd_gravity_ff.cpp
   src/controller/view_target.cpp
@@ -106,6 +107,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_joint_monitor test/test_joint_monitor.cpp)
   target_link_libraries(test_joint_monitor rabcl)
+
+  ament_add_gtest(test_neck_controller test/test_neck_controller.cpp)
+  target_link_libraries(test_neck_controller rabcl)
 
   ament_add_gtest(test_bno055 test/test_bno055.cpp)
   target_link_libraries(test_bno055 rabcl)
