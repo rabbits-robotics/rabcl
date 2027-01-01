@@ -34,6 +34,7 @@ set(RABCL_SRCS
   src/monitor/joint_monitor.cpp
   src/protocol/parser.cpp
   src/protocol/protocol.cpp
+  src/sequence/feeder_sequence.cpp
   src/utils/duration_meter.cpp
   src/utils/response_meter.cpp
   src/utils/utils.cpp
@@ -118,6 +119,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_leg_suspension test/test_leg_suspension.cpp)
   target_link_libraries(test_leg_suspension rabcl)
+
+  ament_add_gtest(test_feeder_sequence test/test_feeder_sequence.cpp)
+  target_link_libraries(test_feeder_sequence rabcl)
 
   ament_add_gtest(test_bno055 test/test_bno055.cpp)
   target_link_libraries(test_bno055 rabcl)
