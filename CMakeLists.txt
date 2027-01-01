@@ -27,6 +27,7 @@ set(RABCL_SRCS
   src/interface/uart.cpp
   src/protocol/parser.cpp
   src/protocol/protocol.cpp
+  src/utils/duration_meter.cpp
   src/utils/response_meter.cpp
   src/utils/utils.cpp
 )
@@ -158,6 +159,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_motion_sequence test/test_motion_sequence.cpp)
   target_link_libraries(test_motion_sequence rabcl)
+
+  ament_add_gtest(test_duration_meter test/test_duration_meter.cpp)
+  target_link_libraries(test_duration_meter rabcl)
 
   ament_add_gtest(test_response_meter test/test_response_meter.cpp)
   target_link_libraries(test_response_meter rabcl)
