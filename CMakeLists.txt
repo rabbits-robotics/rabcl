@@ -21,6 +21,7 @@ set(RABCL_SRCS
   src/controller/jam_recovery.cpp
   src/controller/gimbal.cpp
   src/controller/leg_damper.cpp
+  src/controller/leg_suspension.cpp
   src/controller/motion_sequence.cpp
   src/controller/neck_controller.cpp
   src/controller/omni_chassis.cpp
@@ -114,6 +115,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_omni_chassis test/test_omni_chassis.cpp)
   target_link_libraries(test_omni_chassis rabcl)
+
+  ament_add_gtest(test_leg_suspension test/test_leg_suspension.cpp)
+  target_link_libraries(test_leg_suspension rabcl)
 
   ament_add_gtest(test_bno055 test/test_bno055.cpp)
   target_link_libraries(test_bno055 rabcl)
