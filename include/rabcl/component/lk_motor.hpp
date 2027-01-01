@@ -3,26 +3,26 @@
 
 #include <cstdint>
 
-#include "rabcl/component/motor_base.hpp"
+#include "rabcl/component/can_motor_base.hpp"
 
 namespace rabcl
 {
 // LK（瓴控）のモータ。動かし方は TORQUE だけ。聞かれたときだけフィードバックを返す
-class LkMotor : public MotorBase
+class LkMotor : public CanMotorBase
 {
 public:
-  explicit LkMotor(const MotorConfig & config);
+  explicit LkMotor(const CanMotorConfig & config);
 
-  void EncodeWakeUp(MotorFrame & out) const override;
+  void EncodeWakeUp(CanMotorFrame & out) const override;
   // 使っていないので、いつも false
-  bool EncodeDisable(MotorFrame & out) const override;
-  void EncodeIdle(MotorFrame & out) const override;
+  bool EncodeDisable(CanMotorFrame & out) const override;
+  void EncodeIdle(CanMotorFrame & out) const override;
   // フィードバックが一度も無い間と、途絶中だけ必要
   bool NeedsWakeUp(const JointStatus & status) const override;
 
 private:
   bool Supports(ControlMode mode) const override;
-  bool EncodeMotor(const JointCommand & command, MotorFrame & out) const override;
+  bool EncodeMotor(const JointCommand & command, CanMotorFrame & out) const override;
   bool DecodeMotor(const uint8_t data[8], MotorState & state) const override;
 };
 }  // namespace rabcl

@@ -1,5 +1,5 @@
-#ifndef RABCL__COMPONENT__MOTOR_BASE_HPP_
-#define RABCL__COMPONENT__MOTOR_BASE_HPP_
+#ifndef RABCL__COMPONENT__CAN_MOTOR_BASE_HPP_
+#define RABCL__COMPONENT__CAN_MOTOR_BASE_HPP_
 
 #include <cstdint>
 
@@ -8,13 +8,13 @@
 namespace rabcl
 {
 // CAN の標準フレーム 1 つ。長さはいつも 8 バイト
-struct MotorFrame
+struct CanMotorFrame
 {
   uint32_t id;
   uint8_t data[8];
 };
 
-struct MotorConfig
+struct CanMotorConfig
 {
   uint32_t command_id;
   uint32_t feedback_id;
@@ -24,39 +24,39 @@ struct MotorConfig
   bool wrap_angle = false;   // 関節角を ±π に畳む
 };
 
-// モータ 1 つの、関節の値と CAN のバイト列の変換。メーカーごとに派生クラスを作る。
+// CAN でつなぐモータ 1 つの、関節の値とバイト列の変換。メーカーごとに派生クラスを作る。
 // 変換だけを行い、最後に受けた値や途絶は持たない（CAN を送受信する側が JointStatus で持つ）
-class MotorBase
+class CanMotorBase
 {
 public:
-  explicit MotorBase(const MotorConfig & config);
-  virtual ~MotorBase() = default;
+  explicit CanMotorBase(const CanMotorConfig & config);
+  virtual ~CanMotorBase() = default;
 
   // 設定が使えるか。起動時に見る。動かし方に対応し、ID が 11 bit 以内、sign が +1 か -1
   bool IsValid() const;
-  const MotorConfig & config() const;
+  const CanMotorConfig & config() const;
 
   // 向きとゼロ点はここで直す。対応していない動かし方なら false で、out は変えない
-  bool EncodeCommand(const JointCommand & command, MotorFrame & out) const;
+  bool EncodeCommand(const JointCommand & command, CanMotorFrame & out) const;
   bool DecodeFeedback(const uint8_t data[8], MotorState & state) const;
 
   // モータを起こす。DAMIAO はイネーブル、LK は状態の読み出し
-  virtual void EncodeWakeUp(MotorFrame & out) const = 0;
+  virtual void EncodeWakeUp(CanMotorFrame & out) const = 0;
   // 止める。そのメーカーで使わないなら false で、out は変えない
-  virtual bool EncodeDisable(MotorFrame & out) const = 0;
+  virtual bool EncodeDisable(CanMotorFrame & out) const = 0;
   // トルクを出さず、フィードバックだけ続ける
-  virtual void EncodeIdle(MotorFrame & out) const = 0;
+  virtual void EncodeIdle(CanMotorFrame & out) const = 0;
   // EncodeWakeUp を送る必要があるか
   virtual bool NeedsWakeUp(const JointStatus & status) const = 0;
 
 private:
   virtual bool Supports(ControlMode mode) const = 0;
   // ここから下は、モータの向きとゼロ点で受け渡す
-  virtual bool EncodeMotor(const JointCommand & command, MotorFrame & out) const = 0;
+  virtual bool EncodeMotor(const JointCommand & command, CanMotorFrame & out) const = 0;
   virtual bool DecodeMotor(const uint8_t data[8], MotorState & state) const = 0;
 
-  MotorConfig config_;
+  CanMotorConfig config_;
 };
 }  // namespace rabcl
 
-#endif  // RABCL__COMPONENT__MOTOR_BASE_HPP_
+#endif  // RABCL__COMPONENT__CAN_MOTOR_BASE_HPP_

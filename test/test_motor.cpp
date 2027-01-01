@@ -5,9 +5,9 @@
 
 #include <gtest/gtest.h>
 
+#include "rabcl/component/can_motor_base.hpp"
 #include "rabcl/component/damiao_motor.hpp"
 #include "rabcl/component/lk_motor.hpp"
-#include "rabcl/component/motor_base.hpp"
 #include "rabcl/interface/can.hpp"
 #include "rabcl/utils/joint.hpp"
 #include "rabcl/utils/type.hpp"
@@ -33,9 +33,9 @@ const ModelCase MODELS[] = {
   {DamiaoModel::DM4310, Can::DM4310_PMAX, Can::DM4310_VMAX, Can::DM4310_TMAX, 1.0f},
 };
 
-MotorConfig Config(uint32_t command_id, ControlMode mode)
+CanMotorConfig Config(uint32_t command_id, ControlMode mode)
 {
-  MotorConfig config = {};
+  CanMotorConfig config = {};
   config.command_id = command_id;
   config.feedback_id = command_id + 0x10;
   config.mode = mode;
@@ -44,9 +44,9 @@ MotorConfig Config(uint32_t command_id, ControlMode mode)
 }
 
 // どのバイトも必ず書かれることを見るため、使われない値で埋めておく
-MotorFrame DirtyFrame()
+CanMotorFrame DirtyFrame()
 {
-  MotorFrame frame;
+  CanMotorFrame frame;
   frame.id = 0xDEAD;
   std::memset(frame.data, 0x5A, sizeof(frame.data));
   return frame;
@@ -101,7 +101,7 @@ TEST(DamiaoMotor, MitMatchesCan)
       Can::PrepareDMMotorMITCmd(
         command.position, command.velocity, command.kp, command.kd, command.torque,
         m.pmax, m.vmax, m.tmax, expected);
-      MotorFrame frame = DirtyFrame();
+      CanMotorFrame frame = DirtyFrame();
       ASSERT_TRUE(motor.EncodeCommand(command, frame));
       ASSERT_EQ(frame.id, 0x07u);
       ASSERT_TRUE(SameBytes(frame.data, expected)) << "model " << static_cast<int>(m.model) <<
@@ -118,7 +118,7 @@ TEST(DamiaoMotor, VelocityMatchesCan)
     command.velocity = velocity;
     uint8_t expected[8];
     Can::PrepareDMMotorVelocityCmd(velocity, expected);
-    MotorFrame frame = DirtyFrame();
+    CanMotorFrame frame = DirtyFrame();
     ASSERT_TRUE(motor.EncodeCommand(command, frame));
     EXPECT_EQ(frame.id, 0x243u);
     EXPECT_TRUE(SameBytes(frame.data, expected)) << velocity;
@@ -129,14 +129,14 @@ TEST(DamiaoMotor, WakeDisableIdleMatchCan)
 {
   for (const ModelCase & m : MODELS) {
     // 向きとゼロ点があっても、Idle はモータ角 0 のまま
-    MotorConfig config = Config(0x43, ControlMode::MIT);
+    CanMotorConfig config = Config(0x43, ControlMode::MIT);
     config.sign = -1.0f;
     config.zero_offset = -0.2618f;
     const DamiaoMotor motor(config, m.model);
     uint8_t expected[8];
 
     Can::PrepareDMMotorEnable(expected);
-    MotorFrame frame = DirtyFrame();
+    CanMotorFrame frame = DirtyFrame();
     motor.EncodeWakeUp(frame);
     EXPECT_EQ(frame.id, 0x43u);
     EXPECT_TRUE(SameBytes(frame.data, expected));
@@ -160,7 +160,7 @@ TEST(DamiaoMotor, WakeDisableIdleMatchCan)
 TEST(DamiaoMotor, WakeAndDisableUseCommandIdInVelocityMode)
 {
   const DamiaoMotor motor(Config(0x43, ControlMode::VELOCITY), DamiaoModel::DM2325);
-  MotorFrame frame = DirtyFrame();
+  CanMotorFrame frame = DirtyFrame();
   motor.EncodeWakeUp(frame);
   EXPECT_EQ(frame.id, 0x43u);
   frame = DirtyFrame();
@@ -193,7 +193,7 @@ TEST(DamiaoMotor, DecodeMatchesCan)
 
 TEST(DamiaoMotor, SignAndZero)
 {
-  MotorConfig config = Config(0x02, ControlMode::MIT);
+  CanMotorConfig config = Config(0x02, ControlMode::MIT);
   config.sign = -1.0f;
   config.zero_offset = -0.2618f;
   const DamiaoMotor motor(config, DamiaoModel::DM3507);
@@ -201,7 +201,7 @@ TEST(DamiaoMotor, SignAndZero)
   command.position = 0.3f;
   command.velocity = 5.0f;
   command.torque = 1.0f;
-  MotorFrame frame = DirtyFrame();
+  CanMotorFrame frame = DirtyFrame();
   ASSERT_TRUE(motor.EncodeCommand(command, frame));
 
   // 指令の値を、そのままフィードバックの並びに詰め替える
@@ -258,7 +258,7 @@ TEST(DamiaoMotor, RejectsTorqueMode)
 {
   const DamiaoMotor motor(Config(0x07, ControlMode::TORQUE), DamiaoModel::DM4310);
   EXPECT_FALSE(motor.IsValid());
-  MotorFrame frame = DirtyFrame();
+  CanMotorFrame frame = DirtyFrame();
   EXPECT_FALSE(motor.EncodeCommand(JointCommand(), frame));
   EXPECT_EQ(frame.id, 0xDEADu);
 }
@@ -276,7 +276,7 @@ TEST(LkMotor, TorqueMatchesCan)
     command.torque = c.torque;
     uint8_t expected[8];
     Can::PrepareLKMotorTorqueCmd(c.raw, expected);
-    MotorFrame frame = DirtyFrame();
+    CanMotorFrame frame = DirtyFrame();
     ASSERT_TRUE(motor.EncodeCommand(command, frame));
     EXPECT_EQ(frame.id, 0x141u);
     EXPECT_TRUE(SameBytes(frame.data, expected)) << c.torque;
@@ -303,7 +303,7 @@ TEST(LkMotor, DecodeMatchesCan)
 
 TEST(LkMotor, DecodeWrapsAngle)
 {
-  MotorConfig config = Config(0x141, ControlMode::TORQUE);
+  CanMotorConfig config = Config(0x141, ControlMode::TORQUE);
   config.zero_offset = -1.856f;
   config.wrap_angle = true;
   const LkMotor motor(config);
@@ -331,7 +331,7 @@ TEST(LkMotor, WakeAndIdleReadState)
   const LkMotor motor(Config(0x141, ControlMode::TORQUE));
   uint8_t expected[8];
   Can::PrepareLKMotorReadMotorState2(expected);
-  MotorFrame frame = DirtyFrame();
+  CanMotorFrame frame = DirtyFrame();
   motor.EncodeWakeUp(frame);
   EXPECT_EQ(frame.id, 0x141u);
   EXPECT_TRUE(SameBytes(frame.data, expected));
@@ -344,13 +344,13 @@ TEST(LkMotor, WakeAndIdleReadState)
   EXPECT_EQ(frame.id, 0xDEADu);
 }
 
-TEST(MotorBase, IsValidChecksConfig)
+TEST(CanMotorBase, IsValidChecksConfig)
 {
-  const MotorConfig good = Config(0x141, ControlMode::TORQUE);
+  const CanMotorConfig good = Config(0x141, ControlMode::TORQUE);
   EXPECT_TRUE(LkMotor(good).IsValid());
   EXPECT_EQ(LkMotor(good).config().feedback_id, good.feedback_id);
 
-  MotorConfig config = good;
+  CanMotorConfig config = good;
   config.sign = -1.0f;
   EXPECT_TRUE(LkMotor(config).IsValid());
   config.sign = 0.0f;
@@ -373,7 +373,7 @@ TEST(MotorBase, IsValidChecksConfig)
 }
 
 // メーカーも動かし方も違うモータを、1 つの表で同じように扱える
-TEST(MotorBase, TableOfMixedMotors)
+TEST(CanMotorBase, TableOfMixedMotors)
 {
   const LkMotor yaw(Config(0x141, ControlMode::TORQUE));
   const DamiaoMotor pitch(Config(0x02, ControlMode::MIT), DamiaoModel::DM3507);
@@ -383,17 +383,17 @@ TEST(MotorBase, TableOfMixedMotors)
     wheels.emplace_back(Config(0x43 + i, ControlMode::VELOCITY), DamiaoModel::DM2325);
     legs.emplace_back(Config(0x07 + i, ControlMode::MIT), DamiaoModel::DM4310);
   }
-  std::vector<const MotorBase *> table = {&yaw, &pitch};
+  std::vector<const CanMotorBase *> table = {&yaw, &pitch};
   for (uint32_t i = 0; i < 4; ++i) {
     table.push_back(&wheels[i]);
     table.push_back(&legs[i]);
   }
   ASSERT_EQ(table.size(), 10u);
-  for (const MotorBase * motor : table) {
+  for (const CanMotorBase * motor : table) {
     EXPECT_TRUE(motor->IsValid());
     const uint32_t id = motor->config().command_id;
     const bool velocity = motor->config().mode == ControlMode::VELOCITY;
-    MotorFrame frame = DirtyFrame();
+    CanMotorFrame frame = DirtyFrame();
     EXPECT_TRUE(motor->EncodeCommand(JointCommand(), frame));
     EXPECT_EQ(frame.id, velocity ? 0x200u + id : id);
     motor->EncodeWakeUp(frame);
@@ -404,7 +404,7 @@ TEST(MotorBase, TableOfMixedMotors)
   }
 }
 
-TEST(MotorBase, NeedsWakeUp)
+TEST(CanMotorBase, NeedsWakeUp)
 {
   const DamiaoMotor damiao(Config(0x07, ControlMode::MIT), DamiaoModel::DM4310);
   const LkMotor lk(Config(0x141, ControlMode::TORQUE));

@@ -3,12 +3,12 @@ cmake_minimum_required(VERSION 3.8)
 # ソースの一覧。ESP-IDF のコンポーネントと ament のライブラリで同じものを使う
 set(RABCL_SRCS
   src/component/bno055.cpp
+  src/component/can_motor_base.cpp
   src/component/damiao_motor.cpp
   src/component/jga25_370.cpp
   src/component/ld_20mg.cpp
   src/component/lk_motor.cpp
   src/component/lsm6ds3tr_c.cpp
-  src/component/motor_base.cpp
   src/component/st3215.cpp
   src/controller/angle_pid.cpp
   src/controller/angle_rate.cpp

@@ -5,23 +5,23 @@
 
 namespace rabcl
 {
-LkMotor::LkMotor(const MotorConfig & config)
-: MotorBase(config)
+LkMotor::LkMotor(const CanMotorConfig & config)
+: CanMotorBase(config)
 {
 }
 
-void LkMotor::EncodeWakeUp(MotorFrame & out) const
+void LkMotor::EncodeWakeUp(CanMotorFrame & out) const
 {
   out.id = config().command_id;
   Can::PrepareLKMotorReadMotorState2(out.data);
 }
 
-bool LkMotor::EncodeDisable(MotorFrame & /*out*/) const
+bool LkMotor::EncodeDisable(CanMotorFrame & /*out*/) const
 {
   return false;
 }
 
-void LkMotor::EncodeIdle(MotorFrame & out) const
+void LkMotor::EncodeIdle(CanMotorFrame & out) const
 {
   out.id = config().command_id;
   Can::PrepareLKMotorReadMotorState2(out.data);
@@ -37,7 +37,7 @@ bool LkMotor::Supports(ControlMode mode) const
   return mode == ControlMode::TORQUE;
 }
 
-bool LkMotor::EncodeMotor(const JointCommand & command, MotorFrame & out) const
+bool LkMotor::EncodeMotor(const JointCommand & command, CanMotorFrame & out) const
 {
   out.id = config().command_id;
   Can::PrepareLKMotorTorqueCmd(static_cast<int16_t>(command.torque), out.data);  // 小数は切り捨て

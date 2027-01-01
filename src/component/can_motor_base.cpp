@@ -1,4 +1,4 @@
-#include "rabcl/component/motor_base.hpp"
+#include "rabcl/component/can_motor_base.hpp"
 
 #include "rabcl/utils/utils.hpp"
 
@@ -9,24 +9,24 @@ namespace
 constexpr uint32_t STANDARD_ID_MAX = 0x7FF;
 }  // namespace
 
-MotorBase::MotorBase(const MotorConfig & config)
+CanMotorBase::CanMotorBase(const CanMotorConfig & config)
 : config_(config)
 {
 }
 
-bool MotorBase::IsValid() const
+bool CanMotorBase::IsValid() const
 {
   return Supports(config_.mode) &&
          config_.command_id <= STANDARD_ID_MAX && config_.feedback_id <= STANDARD_ID_MAX &&
          (config_.sign == 1.0f || config_.sign == -1.0f);
 }
 
-const MotorConfig & MotorBase::config() const
+const CanMotorConfig & CanMotorBase::config() const
 {
   return config_;
 }
 
-bool MotorBase::EncodeCommand(const JointCommand & command, MotorFrame & out) const
+bool CanMotorBase::EncodeCommand(const JointCommand & command, CanMotorFrame & out) const
 {
   if (!Supports(config_.mode)) {
     return false;
@@ -38,7 +38,7 @@ bool MotorBase::EncodeCommand(const JointCommand & command, MotorFrame & out) co
   return EncodeMotor(motor, out);
 }
 
-bool MotorBase::DecodeFeedback(const uint8_t data[8], MotorState & state) const
+bool CanMotorBase::DecodeFeedback(const uint8_t data[8], MotorState & state) const
 {
   MotorState decoded;
   if (!DecodeMotor(data, decoded)) {

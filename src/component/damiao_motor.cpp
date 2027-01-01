@@ -33,25 +33,25 @@ ModelRange RangeOf(DamiaoModel model)
 }
 }  // namespace
 
-DamiaoMotor::DamiaoMotor(const MotorConfig & config, DamiaoModel model)
-: MotorBase(config), model_(model)
+DamiaoMotor::DamiaoMotor(const CanMotorConfig & config, DamiaoModel model)
+: CanMotorBase(config), model_(model)
 {
 }
 
-void DamiaoMotor::EncodeWakeUp(MotorFrame & out) const
+void DamiaoMotor::EncodeWakeUp(CanMotorFrame & out) const
 {
   out.id = config().command_id;
   Can::PrepareDMMotorEnable(out.data);
 }
 
-bool DamiaoMotor::EncodeDisable(MotorFrame & out) const
+bool DamiaoMotor::EncodeDisable(CanMotorFrame & out) const
 {
   out.id = config().command_id;
   Can::PrepareDMMotorDisable(out.data);
   return true;
 }
 
-void DamiaoMotor::EncodeIdle(MotorFrame & out) const
+void DamiaoMotor::EncodeIdle(CanMotorFrame & out) const
 {
   const ModelRange range = RangeOf(model_);
   out.id = config().command_id;
@@ -69,7 +69,7 @@ bool DamiaoMotor::Supports(ControlMode mode) const
   return mode == ControlMode::MIT || mode == ControlMode::VELOCITY;
 }
 
-bool DamiaoMotor::EncodeMotor(const JointCommand & command, MotorFrame & out) const
+bool DamiaoMotor::EncodeMotor(const JointCommand & command, CanMotorFrame & out) const
 {
   if (config().mode == ControlMode::VELOCITY) {
     out.id = VELOCITY_ID_OFFSET + config().command_id;
