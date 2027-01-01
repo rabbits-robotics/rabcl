@@ -20,7 +20,6 @@ set(RABCL_SRCS
   src/controller/feeder.cpp
   src/controller/jam_recovery.cpp
   src/controller/gimbal.cpp
-  src/controller/joint_monitor.cpp
   src/controller/leg_damper.cpp
   src/controller/motion_sequence.cpp
   src/controller/omni_drive.cpp
@@ -29,6 +28,7 @@ set(RABCL_SRCS
   src/controller/wheel_ramp.cpp
   src/interface/can.cpp
   src/interface/uart.cpp
+  src/monitor/joint_monitor.cpp
   src/protocol/parser.cpp
   src/protocol/protocol.cpp
   src/utils/duration_meter.cpp

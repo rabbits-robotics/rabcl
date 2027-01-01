@@ -1,4 +1,4 @@
-#include "rabcl/controller/joint_monitor.hpp"
+#include "rabcl/monitor/joint_monitor.hpp"
 
 #include <cmath>
 

@@ -1,5 +1,5 @@
-#ifndef RABCL__CONTROLLER__JOINT_MONITOR_HPP_
-#define RABCL__CONTROLLER__JOINT_MONITOR_HPP_
+#ifndef RABCL__MONITOR__JOINT_MONITOR_HPP_
+#define RABCL__MONITOR__JOINT_MONITOR_HPP_
 
 #include <cstdint>
 
@@ -41,4 +41,4 @@ private:
 };
 }  // namespace rabcl
 
-#endif  // RABCL__CONTROLLER__JOINT_MONITOR_HPP_
+#endif  // RABCL__MONITOR__JOINT_MONITOR_HPP_

@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include "rabcl/controller/joint_monitor.hpp"
+#include "rabcl/monitor/joint_monitor.hpp"
 #include "rabcl/utils/joint.hpp"
 
 namespace rabcl
