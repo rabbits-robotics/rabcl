@@ -20,6 +20,7 @@ set(RABCL_SRCS
   src/controller/feeder.cpp
   src/controller/jam_recovery.cpp
   src/controller/gimbal.cpp
+  src/controller/joint_monitor.cpp
   src/controller/leg_damper.cpp
   src/controller/motion_sequence.cpp
   src/controller/omni_drive.cpp
@@ -102,6 +103,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_motor test/test_motor.cpp)
   target_link_libraries(test_motor rabcl)
+
+  ament_add_gtest(test_joint_monitor test/test_joint_monitor.cpp)
+  target_link_libraries(test_joint_monitor rabcl)
 
   ament_add_gtest(test_bno055 test/test_bno055.cpp)
   target_link_libraries(test_bno055 rabcl)
