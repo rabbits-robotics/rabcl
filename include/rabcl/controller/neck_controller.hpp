@@ -57,6 +57,7 @@ public:
   explicit NeckController(const NeckConfig & config);
 
   // 出力の target は、なだらかにしたあとの関節角の目標。
+  // 止めた関節は、いつも DISABLE（Pitch も同じ）。
   // フィードバックが無い間と途絶中は SKIP、フィードバックがそろうまでと目標が無い間は IDLE。
   // そのあとの最初の指示は、いつも今の角度から始める
   JointOutput UpdateYaw(

@@ -14,7 +14,8 @@ public:
   explicit LkMotor(const CanMotorConfig & config);
 
   void EncodeWakeUp(CanMotorFrame & out) const override;
-  // 使っていないので、いつも false
+  // モータ OFF（0x80）。返事に角度は入っていないものとして、DecodeFeedback は false を返す。
+  // 実機では未確認。止める条件を付ける前に、台上で止まることを確かめる
   bool EncodeDisable(CanMotorFrame & out) const override;
   void EncodeIdle(CanMotorFrame & out) const override;
   // フィードバックが一度も無い間と、途絶中だけ必要

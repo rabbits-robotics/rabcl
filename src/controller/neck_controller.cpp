@@ -16,6 +16,10 @@ JointOutput NeckController::UpdateYaw(
   const YawTarget & target, const BodyMotion & body, const JointStatus & yaw, int64_t now_us)
 {
   JointOutput output;
+  if (yaw.tripped) {
+    output.action = JointAction::DISABLE;
+    return output;
+  }
   if (yaw.rx_count == 0 || yaw.stale) {
     yaw_restart_ = true;
     return output;  // SKIP
@@ -59,6 +63,10 @@ JointOutput NeckController::UpdatePitch(
   const PitchTarget & target, const Attitude & body, const JointStatus & pitch) const
 {
   JointOutput output;
+  if (pitch.tripped) {
+    output.action = JointAction::DISABLE;
+    return output;
+  }
   if (!pitch.state.enabled || pitch.rx_count == 0 || pitch.stale) {
     return output;  // SKIP
   }

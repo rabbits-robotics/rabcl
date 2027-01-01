@@ -61,6 +61,8 @@ class FeederSequence
 public:
   FeederSequence(St3215Port & port, const FeederSequenceConfig & config);
 
+  // 設定が使えるか。起動時に見る。使えないなら、Step はサーボに触らない
+  bool IsValid() const;
   // 10 ms ごとに呼ぶ。サーボの応答を待つ間は戻らない。
   // command_lost の間は mode を STOP とみなし、まだ送っていない 1 セルも捨てる
   void Step(Feeder::Mode mode, bool command_lost, int64_t now_us);

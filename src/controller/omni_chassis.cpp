@@ -15,11 +15,6 @@ OmniChassis::OmniChassis(const OmniChassisConfig & config)
 {
 }
 
-bool OmniChassis::IsReady(const JointStatus & wheel)
-{
-  return wheel.rx_count != 0 && !wheel.stale;
-}
-
 WheelSpeeds OmniChassis::Distribute(const ChassisCommand & command, float neck_yaw) const
 {
   // 並進は、合成の大きさで切る（向きは保つ。斜めでも上限は同じ）
@@ -58,10 +53,18 @@ void OmniChassis::SetMode(bool spin, bool powered)
   ramp_.SetMode(spin, powered);
 }
 
-JointOutput OmniChassis::Update(int wheel, const WheelSpeeds & goal, int64_t now_us)
+JointOutput OmniChassis::Update(
+  int wheel, const WheelSpeeds & goal, const JointStatus & status, int64_t now_us)
 {
   JointOutput output;
   if (wheel < 0 || wheel >= WheelRamp::WHEEL_COUNT) {
+    return output;  // SKIP
+  }
+  if (status.tripped) {
+    output.action = JointAction::DISABLE;
+    return output;
+  }
+  if (status.rx_count == 0 || status.stale) {
     return output;  // SKIP
   }
   const float dt = started_ ?

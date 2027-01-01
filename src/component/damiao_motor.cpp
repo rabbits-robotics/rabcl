@@ -38,6 +38,14 @@ DamiaoMotor::DamiaoMotor(const CanMotorConfig & config, DamiaoModel model)
 {
 }
 
+bool DamiaoMotor::IsValid() const
+{
+  const CanMotorConfig & config = GetConfig();
+  return CanMotorBase::IsValid() &&
+         (config.mode != ControlMode::VELOCITY ||
+         VELOCITY_ID_OFFSET + config.command_id <= STANDARD_ID_MAX);
+}
+
 void DamiaoMotor::EncodeWakeUp(CanMotorFrame & out) const
 {
   out.id = GetConfig().command_id;

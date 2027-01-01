@@ -33,7 +33,7 @@ public:
   virtual ~CanMotorBase() = default;
 
   // 設定が使えるか。起動時に見る。動かし方に対応し、ID が 11 bit 以内、sign が +1 か -1
-  bool IsValid() const;
+  virtual bool IsValid() const;
   const CanMotorConfig & GetConfig() const;
 
   // 向きとゼロ点はここで直す。対応していない動かし方なら false で、out は変えない
@@ -42,12 +42,15 @@ public:
 
   // モータを起こす。DAMIAO はイネーブル、LK は状態の読み出し
   virtual void EncodeWakeUp(CanMotorFrame & out) const = 0;
-  // 止める。そのメーカーで使わないなら false で、out は変えない
+  // 止める。止めた関節に送り続ける。止める指令が無いモータなら false で、out は変えない
   virtual bool EncodeDisable(CanMotorFrame & out) const = 0;
   // トルクを出さず、フィードバックだけ続ける
   virtual void EncodeIdle(CanMotorFrame & out) const = 0;
   // EncodeWakeUp を送る必要があるか
   virtual bool NeedsWakeUp(const JointStatus & status) const = 0;
+
+protected:
+  static constexpr uint32_t STANDARD_ID_MAX = 0x7FF;  // 標準フレームの ID は 11 bit
 
 private:
   virtual bool Supports(ControlMode mode) const = 0;

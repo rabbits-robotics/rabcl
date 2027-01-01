@@ -4,11 +4,6 @@
 
 namespace rabcl
 {
-namespace
-{
-constexpr uint32_t STANDARD_ID_MAX = 0x7FF;
-}  // namespace
-
 CanMotorBase::CanMotorBase(const CanMotorConfig & config)
 : config_(config)
 {

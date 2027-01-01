@@ -339,9 +339,63 @@ TEST(LkMotor, WakeAndIdleReadState)
   motor.EncodeIdle(frame);
   EXPECT_EQ(frame.id, 0x141u);
   EXPECT_TRUE(SameBytes(frame.data, expected));
-  frame = DirtyFrame();
-  EXPECT_FALSE(motor.EncodeDisable(frame));
-  EXPECT_EQ(frame.id, 0xDEADu);
+}
+
+TEST(LkMotor, DisableTurnsMotorOff)
+{
+  const LkMotor motor(Config(0x141, ControlMode::TORQUE));
+  uint8_t expected[8];
+  Can::PrepareLKMotorMotorOff(expected);
+  CanMotorFrame frame = DirtyFrame();
+  EXPECT_TRUE(motor.EncodeDisable(frame));
+  EXPECT_EQ(frame.id, 0x141u);
+  EXPECT_TRUE(SameBytes(frame.data, expected));
+}
+
+// 止める指令への返事を、角度 0 と読まない
+TEST(LkMotor, IgnoresReplyToDisable)
+{
+  const LkMotor motor(Config(0x141, ControlMode::TORQUE));
+  const uint8_t reply[8] = {0x80, 0, 0, 0, 0, 0, 0, 0};
+  MotorState state;
+  state.position = 1.5f;
+  EXPECT_FALSE(motor.DecodeFeedback(reply, state));
+  EXPECT_EQ(state.position, 1.5f);
+}
+
+// 範囲を超えた指令で、向きが逆にならない。数でない値は 0
+TEST(LkMotor, LimitsTorqueToInt16)
+{
+  const LkMotor motor(Config(0x141, ControlMode::TORQUE));
+  struct
+  {
+    float torque;
+    int16_t raw;
+  } const cases[] = {
+    {40000.0f, 32767}, {-40000.0f, -32767}, {INFINITY, 0}, {-INFINITY, 0}, {NAN, 0}};
+  for (const auto & c : cases) {
+    JointCommand command;
+    command.torque = c.torque;
+    uint8_t expected[8];
+    Can::PrepareLKMotorTorqueCmd(c.raw, expected);
+    CanMotorFrame frame = DirtyFrame();
+    ASSERT_TRUE(motor.EncodeCommand(command, frame));
+    EXPECT_TRUE(SameBytes(frame.data, expected)) << c.torque;
+  }
+}
+
+// 速度モードの指令は 0x200 を足した ID で送る。足しても 11 bit に収まること
+TEST(DamiaoMotor, IsValidChecksVelocityId)
+{
+  const auto valid = [](uint32_t id, ControlMode mode) {
+      CanMotorConfig config = Config(id, mode);
+      config.feedback_id = 0x01;
+      return DamiaoMotor(config, DamiaoModel::DM2325).IsValid();
+    };
+  EXPECT_TRUE(valid(0x5FF, ControlMode::VELOCITY));
+  EXPECT_FALSE(valid(0x600, ControlMode::VELOCITY));
+  EXPECT_TRUE(valid(0x600, ControlMode::MIT));
+  EXPECT_FALSE(valid(0x800, ControlMode::MIT));
 }
 
 TEST(CanMotorBase, IsValidChecksConfig)

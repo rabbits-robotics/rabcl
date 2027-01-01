@@ -473,6 +473,63 @@ TEST_F(FeederSequenceTest, DisconnectsWhenRecoveryMoveKeepsFailing)
   EXPECT_EQ(Status().state, FeederSequenceState::NOT_READY);
 }
 
+// つなぎ直したら、通らなかった復旧の Move は忘れる（進め直しの分が残っていると、余分に球が出る）
+TEST_F(FeederSequenceTest, DropsRecoveryMoveOnReconnect)
+{
+  Connect();
+  servo_.Jam();
+  Run(FORWARD, 1);
+  RunUntilJam(JamRecovery::State::BACKING, STOP, 20);
+  servo_.DropMoves(1000);
+  RunUntilJam(JamRecovery::State::RETRYING, STOP, 50);
+  RunUntil(FeederSequenceState::NOT_READY, STOP, 10);
+  servo_.DropMoves(0);
+  RunUntil(FeederSequenceState::READY, STOP, 101);
+  servo_.ClearWrites();
+  Run(STOP, 100);
+  EXPECT_TRUE(Moves().empty());
+}
+
+TEST(FeederSequence, IsValidChecksConfig)
+{
+  const auto valid = [](void (* change)(FeederSequenceConfig &)) {
+      FakeSt3215 servo;
+      FeederSequenceConfig config = Config();
+      change(config);
+      return FeederSequence(servo, config).IsValid();
+    };
+  EXPECT_TRUE(valid([](FeederSequenceConfig &) {}));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.response_timeout_ms = 0;}));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.status_period_ms = 0;}));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.connect_period_ms = 0;}));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.fail_limit = 0;}));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.feeder.period_s = 0.0f;}));
+  EXPECT_FALSE(
+    valid(
+      [](FeederSequenceConfig & c) {
+        c.feeder.counts_per_cell = 0.0f;
+        c.recovery.counts_per_cell = 0.0f;
+      }));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.recovery.counts_per_cell = 100.0f;}));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.recovery.stall_reads = 0;}));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.recovery.retry_limit = 0;}));
+  EXPECT_FALSE(valid([](FeederSequenceConfig & c) {c.recovery.timeout_s = 0.0f;}));
+}
+
+// 設定が使えないなら、サーボに触らない（つなぎ直しを繰り返して、EEPROM に書き続けない）
+TEST(FeederSequence, DoesNothingWithInvalidConfig)
+{
+  FakeSt3215 servo;
+  FeederSequenceConfig config = Config();
+  config.fail_limit = 0;
+  FeederSequence sequence(servo, config);
+  for (int i = 0; i < 300; ++i) {
+    sequence.Step(FORWARD, false, i * TICK_US);
+  }
+  EXPECT_EQ(servo.GetTransfers(), 0);
+  EXPECT_EQ(sequence.GetStatus().state, FeederSequenceState::NOT_READY);
+}
+
 // 詰まりで 1 度つなぎ直したあとに通信が切れたときは、詰まりとして扱わない
 TEST_F(FeederSequenceTest, ForgetsJamAfterReconnect)
 {

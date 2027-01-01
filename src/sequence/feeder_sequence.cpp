@@ -8,8 +8,21 @@ FeederSequence::FeederSequence(St3215Port & port, const FeederSequenceConfig & c
 {
 }
 
+bool FeederSequence::IsValid() const
+{
+  return config_.response_timeout_ms > 0 && config_.status_period_ms > 0 &&
+         config_.connect_period_ms > 0 && config_.fail_limit > 0 &&
+         config_.feeder.period_s > 0.0f && config_.feeder.counts_per_cell > 0.0f &&
+         config_.recovery.counts_per_cell == config_.feeder.counts_per_cell &&
+         config_.recovery.stall_reads > 0 && config_.recovery.retry_limit > 0 &&
+         config_.recovery.timeout_s > 0.0f;
+}
+
 void FeederSequence::Step(Feeder::Mode mode, bool command_lost, int64_t now_us)
 {
+  if (!IsValid()) {
+    return;
+  }
   const int64_t now_ms = now_us / 1000;
   const float now_s = static_cast<float>(now_us) / 1e6f;
   if (command_lost) {

@@ -16,6 +16,8 @@ class DamiaoMotor : public CanMotorBase
 public:
   DamiaoMotor(const CanMotorConfig & config, DamiaoModel model);
 
+  // 速度モードでは、0x200 を足した ID も 11 bit 以内
+  bool IsValid() const override;
   void EncodeWakeUp(CanMotorFrame & out) const override;
   bool EncodeDisable(CanMotorFrame & out) const override;
   // ゲイン 0 の MIT を送る。MIT で動かすモータ用

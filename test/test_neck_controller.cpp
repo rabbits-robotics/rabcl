@@ -98,6 +98,41 @@ TEST(NeckController, YawWaitsForSettle)
   EXPECT_EQ(output.command.torque, 0.0f);
 }
 
+// 電源が入り直したあとも、枚数を数え直して待つ（起動からの枚数では数えない）
+TEST(NeckController, YawWaitsForSettleAfterPowerReturns)
+{
+  NeckController neck(Config());
+  neck.UpdateYaw(View(1.0f), {}, Running(0.5f, 1000), START_US);
+  neck.UpdateYaw(View(1.0f), {}, Stale(0.5f), START_US + SLOT_US);
+  JointStatus status = Running(-1.856f, 1);
+  status.rx_count = 1001;
+  EXPECT_EQ(
+    neck.UpdateYaw(View(1.0f), {}, status, START_US + 2 * SLOT_US).action, JointAction::IDLE);
+  status.rx_count = 1002;
+  status.fresh_count = 2;
+  EXPECT_EQ(
+    neck.UpdateYaw(View(1.0f), {}, status, START_US + 3 * SLOT_US).action, JointAction::IDLE);
+  status = Running(0.4f, 3);
+  status.rx_count = 1003;
+  const JointOutput output = neck.UpdateYaw(View(1.0f), {}, status, START_US + 4 * SLOT_US);
+  EXPECT_EQ(output.action, JointAction::COMMAND);
+  EXPECT_EQ(output.target, 0.4f);
+}
+
+// 止めた関節は、フィードバックの前でも、途絶中でも、目標が無くても、ディセーブル
+TEST(NeckController, TrippedAlwaysDisables)
+{
+  NeckController neck(Config());
+  JointStatus none;
+  for (JointStatus status : {Running(0.0f), Stale(0.0f), none}) {
+    status.tripped = true;
+    EXPECT_EQ(neck.UpdateYaw(View(1.0f), {}, status, START_US).action, JointAction::DISABLE);
+    EXPECT_EQ(neck.UpdateYaw(YawTarget(), {}, status, START_US).action, JointAction::DISABLE);
+    EXPECT_EQ(neck.UpdatePitch(PitchView(0.1f), {}, status).action, JointAction::DISABLE);
+    EXPECT_EQ(neck.UpdatePitch(PitchTarget(), {}, status).action, JointAction::DISABLE);
+  }
+}
+
 TEST(NeckController, YawSkipsWhenStale)
 {
   NeckController neck(IntegralOnly());
