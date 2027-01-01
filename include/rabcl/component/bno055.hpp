@@ -207,15 +207,15 @@ public:
   // 直前の操作の結果。データ読みで揃ったサンプルなら sample に入れて true
   bool Complete(const BNO055Result & result, uint32_t now_ms, BNO055Sample & sample);
 
-  bool waiting() const {return waiting_;}
-  const BNO055Op & pending() const {return pending_;}
-  uint32_t last_op_ms() const {return issued_ms_;}
-  State state() const {return state_;}
-  bool running() const {return state_ == State::RUNNING;}
-  uint32_t error_count() const {return error_count_;}
-  uint32_t reinit_count() const {return reinit_count_;}
-  uint8_t calib_stat() const {return calib_stat_;}
-  uint8_t sys_err() const {return sys_err_;}
+  bool IsWaiting() const {return waiting_;}
+  const BNO055Op & GetPending() const {return pending_;}
+  uint32_t GetLastOpMs() const {return issued_ms_;}
+  State GetState() const {return state_;}
+  bool IsRunning() const {return state_ == State::RUNNING;}
+  uint32_t GetErrorCount() const {return error_count_;}
+  uint32_t GetReinitCount() const {return reinit_count_;}
+  uint8_t GetCalibStat() const {return calib_stat_;}
+  uint8_t GetSysErr() const {return sys_err_;}
   void Restart(uint32_t now_ms);  // SOFT_RESET へ
 
 private:
@@ -256,9 +256,9 @@ public:
   // 受けたバイト列。応答待ち中のものだけ解釈し、サンプルが揃ったら true。待ちでないバイトは捨てる
   bool Feed(const uint8_t * data, size_t len, uint32_t now_ms, BNO055Sample & sample);
   // 応答待ち中: 期待する応答の全長（読み 2 + len、書き 2）。待ちでなければ 0
-  size_t expected_response_len() const;
-  uint32_t last_request_ms() const {return sequencer_.last_op_ms();}
-  const BNO055Sequencer & sequencer() const {return sequencer_;}
+  size_t GetExpectedResponseLen() const;
+  uint32_t GetLastRequestMs() const {return sequencer_.GetLastOpMs();}
+  const BNO055Sequencer & GetSequencer() const {return sequencer_;}
   void Restart(uint32_t now_ms) {sequencer_.Restart(now_ms);}
 
 private:
@@ -285,7 +285,7 @@ public:
 
   // 出すべき操作があればバスで実行して結果を状態機械に渡す。サンプルが揃ったら true
   bool Tick(uint32_t now_ms, BNO055Sample & sample);
-  const BNO055Sequencer & sequencer() const {return sequencer_;}
+  const BNO055Sequencer & GetSequencer() const {return sequencer_;}
   void Restart(uint32_t now_ms) {sequencer_.Restart(now_ms);}
 
 private:

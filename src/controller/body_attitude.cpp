@@ -64,7 +64,7 @@ void BodyAttitude::SetYawTracking(bool enabled)
   yaw_tracking_ = enabled;
 }
 
-bool BodyAttitude::yaw_tracking() const
+bool BodyAttitude::IsTrackingYaw() const
 {
   return yaw_tracking_;
 }

@@ -315,7 +315,7 @@ TEST(Parser, SingleFrameInOneFeed)
   EXPECT_EQ(rx.frames[0].type, Type::CHASSIS_VEL);
   ASSERT_EQ(rx.frames[0].payload.size(), 12u);
   EXPECT_EQ(std::memcmp(rx.frames[0].payload.data(), &frame[4], 12), 0);
-  EXPECT_EQ(parser.crc_errors(), 0u);
+  EXPECT_EQ(parser.GetCrcErrors(), 0u);
 }
 
 TEST(Parser, TwoFramesInOneFeed)
@@ -344,7 +344,7 @@ TEST(Parser, ParserHandlesEverySplitPoint)
     ASSERT_EQ(rx.frames.size(), 2u) << "split at " << split;
     EXPECT_EQ(rx.frames[0].type, Type::CHASSIS_VEL) << "split at " << split;
     EXPECT_EQ(rx.frames[1].type, Type::MODE) << "split at " << split;
-    EXPECT_EQ(parser.crc_errors(), 0u) << "split at " << split;
+    EXPECT_EQ(parser.GetCrcErrors(), 0u) << "split at " << split;
   }
 }
 
@@ -358,7 +358,7 @@ TEST(Parser, GarbageThenFrameResyncs)
   parser.Feed(bytes.data(), bytes.size(), Received::Handler, &rx);
   ASSERT_EQ(rx.frames.size(), 1u);
   EXPECT_EQ(rx.frames[0].type, Type::CHASSIS_VEL);
-  EXPECT_GE(parser.resyncs(), 1u);
+  EXPECT_GE(parser.GetResyncs(), 1u);
 }
 
 TEST(Parser, CrcErrorIsCountedAndNextFrameIsReceived)
@@ -372,7 +372,7 @@ TEST(Parser, CrcErrorIsCountedAndNextFrameIsReceived)
   parser.Feed(bad.data(), bad.size(), Received::Handler, &rx);
   ASSERT_EQ(rx.frames.size(), 1u);
   EXPECT_EQ(rx.frames[0].type, Type::MODE);
-  EXPECT_EQ(parser.crc_errors(), 1u);
+  EXPECT_EQ(parser.GetCrcErrors(), 1u);
 }
 
 TEST(Parser, ParserIgnoresHeaderBytesInsidePayload)
@@ -392,7 +392,7 @@ TEST(Parser, ParserIgnoresHeaderBytesInsidePayload)
   ASSERT_EQ(rx.frames.size(), 2u);
   EXPECT_EQ(rx.frames[0].type, Type::CHASSIS_VEL);
   EXPECT_EQ(rx.frames[1].type, Type::MODE);
-  EXPECT_EQ(parser.crc_errors(), 0u);
+  EXPECT_EQ(parser.GetCrcErrors(), 0u);
 }
 
 TEST(Parser, TruncatedFrameThenNewFrame)
@@ -439,7 +439,7 @@ TEST(Parser, NestedCrcFailuresDoNotLoseFollowingFrame)
   parser.Feed(bytes.data(), bytes.size(), Received::Handler, &rx);
   ASSERT_EQ(rx.frames.size(), 1u);
   EXPECT_EQ(rx.frames[0].type, Type::MODE);
-  EXPECT_GE(parser.crc_errors(), 50u);
+  EXPECT_GE(parser.GetCrcErrors(), 50u);
 }
 
 TEST(Parser, MaxLengthFrameRoundTrip)

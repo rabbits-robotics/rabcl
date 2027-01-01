@@ -15,7 +15,7 @@ protected:
 TEST_F(LegDamperTest, ResetSetsRampedTarget)
 {
   damper_.Reset(0.7f);
-  EXPECT_FLOAT_EQ(damper_.ramped_target(), 0.7f);
+  EXPECT_FLOAT_EQ(damper_.GetRampedTarget(), 0.7f);
   const MitCommand cmd = damper_.Update(0.7f, 0.7f, 0.0f, 0.01f, 0.5f);
   EXPECT_FLOAT_EQ(cmd.pos, 0.7f);
 }

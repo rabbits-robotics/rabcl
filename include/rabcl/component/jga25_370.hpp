@@ -27,9 +27,9 @@ public:
   void UpdateEncoder();
   int16_t CalcMotorOutput();
 
-  double GetCmdValue();
-  double GetActVel();
-  double GetActPos();
+  double GetCmdValue() const;
+  double GetActVel() const;
+  double GetActPos() const;
 
 private:
   int16_t CalcMotorPosOutput();

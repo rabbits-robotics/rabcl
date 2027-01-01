@@ -29,7 +29,7 @@ class BodyPosture
 public:
   explicit BodyPosture(const BodyPostureConfig & config);
   void Solve(float height, float roll, float pitch, float yaw_offset, float out[4]) const;
-  const LegLinkage & linkage() const {return linkage_;}
+  const LegLinkage & GetLinkage() const {return linkage_;}
 
 private:
   BodyPostureConfig config_;

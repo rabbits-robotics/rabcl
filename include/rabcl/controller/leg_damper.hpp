@@ -37,7 +37,7 @@ public:
   // dt [s] ごとに呼ぶ。dt <= 0 なら目標は動かさず、速度もならさない。load_torque [Nm] は荷重分のフィードフォワード
   MitCommand Update(float target, float angle, float vel, float dt, float load_torque);
   void Reset(float angle);  // 目標を現在角に合わせ、ならした速度を 0 に戻す（起動時、復帰時）
-  float ramped_target() const {return ramped_;}
+  float GetRampedTarget() const {return ramped_;}
 
 private:
   LegDamperConfig config_;

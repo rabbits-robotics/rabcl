@@ -33,8 +33,8 @@ JointAnswer NeckController::AnswerYaw(
     return answer;
   }
   // ゲインが変わったら差し替える（積もった積分は残る）
-  if (target.kp != yaw_pid_.config().kp || target.kd != yaw_pid_.config().kd) {
-    AnglePidConfig pid = yaw_pid_.config();
+  if (target.kp != yaw_pid_.GetConfig().kp || target.kd != yaw_pid_.GetConfig().kd) {
+    AnglePidConfig pid = yaw_pid_.GetConfig();
     pid.kp = target.kp;
     pid.kd = target.kd;
     yaw_pid_.SetConfig(pid);

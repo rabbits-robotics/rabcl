@@ -32,8 +32,8 @@ public:
   void Reset();  // 積分を 0 に戻す（起動時、復帰時）
   // ゲインと上限を、動かしたまま差し替える。積もった積分は残し、新しい上限で切る
   void SetConfig(const AnglePidConfig & config);
-  const AnglePidConfig & config() const {return config_;}
-  float integral() const {return integral_;}
+  const AnglePidConfig & GetConfig() const {return config_;}
+  float GetIntegral() const {return integral_;}
 
 private:
   AnglePidConfig config_;

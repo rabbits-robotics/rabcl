@@ -84,11 +84,11 @@ public:
   bool Tick(uint32_t now_ms, LSM6DS3TRCSample & sample);
   // settle_ms が明けて、読み出しを続けている（初期化の途中と、やり直しの間は false）。
   // 読み出しが続けて失敗していても、やり直しに入るまでは true
-  bool running() const {return state_ == State::RUNNING;}
+  bool IsRunning() const {return state_ == State::RUNNING;}
   // バスの読み書きが失敗した回数（累積）。WHO_AM_I の値がちがうのは数えない
-  uint32_t error_count() const {return error_count_;}
+  uint32_t GetErrorCount() const {return error_count_;}
   // リセットを書いたあとから、1 に戻った回数（累積）
-  uint32_t reinit_count() const {return reinit_count_;}
+  uint32_t GetReinitCount() const {return reinit_count_;}
 
 private:
   enum class State : uint8_t {CHECK_ID, WAIT_RETRY, RESET, WAIT_RESET, CONFIGURE, SETTLE, RUNNING};

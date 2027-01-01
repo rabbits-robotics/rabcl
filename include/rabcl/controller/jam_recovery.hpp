@@ -59,10 +59,10 @@ public:
   // 試行回数は詰まらずに 1 セル送れたとき（または操作者の逆転）に 0 に戻る。now_s は JAMMED の到達待ちの起点
   void ResumeAfterReconnect(float now_s);
 
-  State state() const {return state_;}
-  uint8_t tries() const {return tries_;}  // 進め直しの失敗 + ジャム起因の再接続の回数
-  uint32_t recoveries() const {return recoveries_;}  // NORMAL に戻れた回数
-  uint32_t jams() const {return jams_;}              // JAMMED になった回数
+  State GetState() const {return state_;}
+  uint8_t GetTries() const {return tries_;}  // 進め直しの失敗 + ジャム起因の再接続の回数
+  uint32_t GetRecoveries() const {return recoveries_;}  // NORMAL に戻れた回数
+  uint32_t GetJams() const {return jams_;}              // JAMMED になった回数
 
 private:
   bool Stalled(int16_t remaining, int16_t load, int16_t current);

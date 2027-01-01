@@ -45,8 +45,8 @@ public:
   bool Inverse(float wheel_drop, float & theta) const;
   // dd/dθ [m/rad]（中心差分 Δθ = 1e-3）。どちらかが解けなければ 0
   float DropJacobian(float theta) const;
-  float drop_min() const {return drop_min_;}  // Forward(0) の d
-  float drop_max() const {return drop_max_;}  // Forward(theta_max) の d
+  float GetDropMin() const {return drop_min_;}  // Forward(0) の d
+  float GetDropMax() const {return drop_max_;}  // Forward(theta_max) の d
 
 private:
   LegLinkageConfig config_;

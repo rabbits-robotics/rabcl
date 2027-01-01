@@ -56,7 +56,7 @@ bool IsFinite(const Attitude & a)
 TEST(AttitudeFilterInit, BeforeInitReturnsZero)
 {
   AttitudeFilter filter(0.5f);
-  EXPECT_FALSE(filter.initialized());
+  EXPECT_FALSE(filter.IsInitialized());
   const Attitude a = filter.Get();
   EXPECT_FLOAT_EQ(a.roll, 0.0f);
   EXPECT_FLOAT_EQ(a.pitch, 0.0f);
@@ -67,7 +67,7 @@ TEST(AttitudeFilterInit, FromFirstAccel)
 {
   AttitudeFilter roll_filter(0.5f);
   roll_filter.Update(ZERO, Up(20.0f * DEG, 0.0f).v, DT);
-  EXPECT_TRUE(roll_filter.initialized());
+  EXPECT_TRUE(roll_filter.IsInitialized());
   EXPECT_NEAR(roll_filter.Get().roll, 20.0f * DEG, 0.01f * DEG);
   EXPECT_NEAR(roll_filter.Get().pitch, 0.0f, 0.01f * DEG);
   EXPECT_NEAR(roll_filter.Get().yaw, 0.0f, 0.01f * DEG);
@@ -83,14 +83,14 @@ TEST(AttitudeFilterInit, WaitsForPlausibleAccel)
 {
   AttitudeFilter filter(0.5f);
   filter.Update(ZERO, Up(0.3f, 0.0f, 0.4f).v, DT);
-  EXPECT_FALSE(filter.initialized());
+  EXPECT_FALSE(filter.IsInitialized());
   filter.Update(ZERO, Up(0.3f, 0.0f, 1.6f).v, DT);
-  EXPECT_FALSE(filter.initialized());
+  EXPECT_FALSE(filter.IsInitialized());
   filter.Update(ZERO, ZERO, DT);
-  EXPECT_FALSE(filter.initialized());
+  EXPECT_FALSE(filter.IsInitialized());
   EXPECT_FLOAT_EQ(filter.Get().roll, 0.0f);
   filter.Update(ZERO, Up(0.3f, 0.0f, 1.0f).v, DT);
-  EXPECT_TRUE(filter.initialized());
+  EXPECT_TRUE(filter.IsInitialized());
   EXPECT_NEAR(filter.Get().roll, 0.3f, 1e-4f);
 }
 
@@ -98,7 +98,7 @@ TEST(AttitudeFilterInit, IgnoresDt)
 {
   AttitudeFilter filter(0.5f);
   filter.Update(ZERO, Up(20.0f * DEG, 0.0f).v, 0.0f);
-  EXPECT_TRUE(filter.initialized());
+  EXPECT_TRUE(filter.IsInitialized());
   EXPECT_NEAR(filter.Get().roll, 20.0f * DEG, 0.01f * DEG);
 }
 
@@ -309,7 +309,7 @@ TEST(AttitudeFilterSingular, PitchNear90)
   for (float sign : {1.0f, -1.0f}) {
     AttitudeFilter filter(0.5f);
     filter.Update(ZERO, Up(0.0f, sign * 90.0f * DEG).v, DT);
-    ASSERT_TRUE(filter.initialized());
+    ASSERT_TRUE(filter.IsInitialized());
     EXPECT_NEAR(filter.Get().pitch, sign * 90.0f * DEG, 0.1f * DEG);
     const float gyro[3] = {0.5f, 0.5f, 0.5f};
     for (int i = 0; i < 1000; ++i) {
@@ -333,7 +333,7 @@ TEST(AttitudeFilterSingular, UpsideDown)
   // 真逆さま（Roll 180°）で始めても値が有限で、起こすと水平に戻る
   AttitudeFilter filter(0.5f);
   filter.Update(ZERO, Up(179.0f * DEG, 0.0f).v, DT);
-  ASSERT_TRUE(filter.initialized());
+  ASSERT_TRUE(filter.IsInitialized());
   EXPECT_NEAR(std::fabs(filter.Get().roll), 179.0f * DEG, 0.1f * DEG);
   Advance(filter, ZERO, Up(0.0f, 0.0f), DT, 20.0f);
   EXPECT_TRUE(IsFinite(filter.Get()));
@@ -346,9 +346,9 @@ TEST(AttitudeFilterGuard, NanAccelBeforeInit)
   AttitudeFilter filter(0.5f);
   const float nan_accel[3] = {std::nanf(""), 0.0f, 9.8f};
   filter.Update(ZERO, nan_accel, DT);
-  EXPECT_FALSE(filter.initialized());
+  EXPECT_FALSE(filter.IsInitialized());
   filter.Update(ZERO, Up(20.0f * DEG, 0.0f).v, DT);
-  EXPECT_TRUE(filter.initialized());
+  EXPECT_TRUE(filter.IsInitialized());
   EXPECT_NEAR(filter.Get().roll, 20.0f * DEG, 0.01f * DEG);
 }
 
@@ -395,14 +395,14 @@ TEST(AttitudeFilterReset, KeepsSettings)
   EXPECT_NEAR(roll_before, std::asin(0.015f), 0.1f * DEG);
 
   filter.Reset();
-  EXPECT_FALSE(filter.initialized());
+  EXPECT_FALSE(filter.IsInitialized());
   EXPECT_FLOAT_EQ(filter.Get().roll, 0.0f);
   float rate[3] = {1.0f, 1.0f, 1.0f};
   filter.GetRate(rate);
   EXPECT_FLOAT_EQ(rate[0], 0.0f);
 
   filter.Update(ZERO, Up(0.0f, 0.0f).v, DT);
-  EXPECT_TRUE(filter.initialized());
+  EXPECT_TRUE(filter.IsInitialized());
   Advance(filter, gyro, Up(0.0f, 0.0f), DT, 5.0f);
   EXPECT_NEAR(filter.Get().roll, roll_before, 0.01f * DEG);
 }

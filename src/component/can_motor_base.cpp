@@ -21,7 +21,7 @@ bool CanMotorBase::IsValid() const
          (config_.sign == 1.0f || config_.sign == -1.0f);
 }
 
-const CanMotorConfig & CanMotorBase::config() const
+const CanMotorConfig & CanMotorBase::GetConfig() const
 {
   return config_;
 }

@@ -30,7 +30,7 @@ public:
   void CheckTimeout(int64_t now_us);
   // 制御が enable_edge を使ったあとに呼ぶ
   void ClearEnableEdge();
-  const JointStatus & status() const;
+  const JointStatus & GetStatus() const;
 
 private:
   bool ShouldTrip(const MotorState & state) const;

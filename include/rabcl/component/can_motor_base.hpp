@@ -34,7 +34,7 @@ public:
 
   // 設定が使えるか。起動時に見る。動かし方に対応し、ID が 11 bit 以内、sign が +1 か -1
   bool IsValid() const;
-  const CanMotorConfig & config() const;
+  const CanMotorConfig & GetConfig() const;
 
   // 向きとゼロ点はここで直す。対応していない動かし方なら false で、out は変えない
   bool EncodeCommand(const JointCommand & command, CanMotorFrame & out) const;

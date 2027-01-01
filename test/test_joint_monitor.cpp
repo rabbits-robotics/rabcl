@@ -53,7 +53,7 @@ bool Trips(const MotorState & state)
 {
   JointMonitor monitor(Limited());
   monitor.OnFeedback(state, START_US);
-  return monitor.status().tripped;
+  return monitor.GetStatus().tripped;
 }
 }  // namespace
 
@@ -64,12 +64,12 @@ TEST(JointMonitor, KeepsLastFeedback)
   state.position = 0.7f;
   state.velocity = -2.0f;
   monitor.OnFeedback(state, START_US);
-  EXPECT_EQ(monitor.status().state.position, 0.7f);
-  EXPECT_EQ(monitor.status().state.velocity, -2.0f);
-  EXPECT_EQ(monitor.status().state.effort, 1.5f);
-  EXPECT_EQ(monitor.status().state.temperature, 42.0f);
-  EXPECT_EQ(monitor.status().state.error, 1);
-  EXPECT_TRUE(monitor.status().state.enabled);
+  EXPECT_EQ(monitor.GetStatus().state.position, 0.7f);
+  EXPECT_EQ(monitor.GetStatus().state.velocity, -2.0f);
+  EXPECT_EQ(monitor.GetStatus().state.effort, 1.5f);
+  EXPECT_EQ(monitor.GetStatus().state.temperature, 42.0f);
+  EXPECT_EQ(monitor.GetStatus().state.error, 1);
+  EXPECT_TRUE(monitor.GetStatus().state.enabled);
 }
 
 TEST(JointMonitor, TimeoutBoundary)
@@ -77,11 +77,11 @@ TEST(JointMonitor, TimeoutBoundary)
   JointMonitor monitor(Limited());
   monitor.OnFeedback(Enabled(), START_US);
   monitor.CheckTimeout(START_US + TIMEOUT_US);
-  EXPECT_FALSE(monitor.status().stale);
-  EXPECT_TRUE(monitor.status().state.enabled);
+  EXPECT_FALSE(monitor.GetStatus().stale);
+  EXPECT_TRUE(monitor.GetStatus().state.enabled);
   monitor.CheckTimeout(START_US + TIMEOUT_US + 1);
-  EXPECT_TRUE(monitor.status().stale);
-  EXPECT_FALSE(monitor.status().state.enabled);
+  EXPECT_TRUE(monitor.GetStatus().stale);
+  EXPECT_FALSE(monitor.GetStatus().state.enabled);
 }
 
 // 途絶は最初の 1 枚からではなく、最後の 1 枚から数える
@@ -91,7 +91,7 @@ TEST(JointMonitor, StaysFreshWhileReceiving)
   for (int i = 0; i < 10; ++i) {
     const int64_t now_us = START_US + i * 100000;
     monitor.CheckTimeout(now_us);
-    EXPECT_FALSE(monitor.status().stale) << i;
+    EXPECT_FALSE(monitor.GetStatus().stale) << i;
     monitor.OnFeedback(Enabled(), now_us);
   }
 }
@@ -102,12 +102,12 @@ TEST(JointMonitor, FeedbackClearsStale)
   JointMonitor monitor(Limited());
   monitor.OnFeedback(Enabled(), START_US);
   monitor.CheckTimeout(START_US + TIMEOUT_US + 1);
-  ASSERT_TRUE(monitor.status().stale);
+  ASSERT_TRUE(monitor.GetStatus().stale);
   const int64_t resumed_us = START_US + 1000000;
   monitor.OnFeedback(Enabled(), resumed_us);
-  EXPECT_FALSE(monitor.status().stale);
+  EXPECT_FALSE(monitor.GetStatus().stale);
   monitor.CheckTimeout(resumed_us + TIMEOUT_US);
-  EXPECT_FALSE(monitor.status().stale);
+  EXPECT_FALSE(monitor.GetStatus().stale);
 }
 
 TEST(JointMonitor, FreshCountRestarts)
@@ -117,30 +117,30 @@ TEST(JointMonitor, FreshCountRestarts)
   for (uint32_t i = 1; i <= 5; ++i) {
     now_us += 1000;
     monitor.OnFeedback(Enabled(), now_us);
-    EXPECT_EQ(monitor.status().fresh_count, i);
+    EXPECT_EQ(monitor.GetStatus().fresh_count, i);
   }
   now_us += TIMEOUT_US + 1;
   monitor.CheckTimeout(now_us);
   monitor.OnFeedback(Enabled(), now_us);
-  EXPECT_EQ(monitor.status().fresh_count, 1u);
+  EXPECT_EQ(monitor.GetStatus().fresh_count, 1u);
   monitor.OnFeedback(Enabled(), now_us + 1000);
-  EXPECT_EQ(monitor.status().fresh_count, 2u);
-  EXPECT_EQ(monitor.status().rx_count, 7u);
+  EXPECT_EQ(monitor.GetStatus().fresh_count, 2u);
+  EXPECT_EQ(monitor.GetStatus().rx_count, 7u);
 }
 
 TEST(JointMonitor, EnableEdgeStaysUntilCleared)
 {
   JointMonitor monitor(Limited());
   monitor.OnFeedback(Disabled(), START_US);
-  EXPECT_FALSE(monitor.status().enable_edge);
+  EXPECT_FALSE(monitor.GetStatus().enable_edge);
   monitor.OnFeedback(Enabled(), START_US + 1000);
-  EXPECT_TRUE(monitor.status().enable_edge);
+  EXPECT_TRUE(monitor.GetStatus().enable_edge);
   monitor.OnFeedback(Enabled(), START_US + 2000);
-  EXPECT_TRUE(monitor.status().enable_edge);
+  EXPECT_TRUE(monitor.GetStatus().enable_edge);
   monitor.ClearEnableEdge();
-  EXPECT_FALSE(monitor.status().enable_edge);
+  EXPECT_FALSE(monitor.GetStatus().enable_edge);
   monitor.OnFeedback(Enabled(), START_US + 3000);
-  EXPECT_FALSE(monitor.status().enable_edge);
+  EXPECT_FALSE(monitor.GetStatus().enable_edge);
 }
 
 // 電源が落ちて戻ったとき、戻った最初の 1 枚からイネーブル済みでも、切 → 入になる
@@ -150,9 +150,9 @@ TEST(JointMonitor, EdgeAfterPowerReturns)
   monitor.OnFeedback(Enabled(), START_US);
   monitor.ClearEnableEdge();
   monitor.CheckTimeout(START_US + TIMEOUT_US + 1);
-  EXPECT_FALSE(monitor.status().enable_edge);
+  EXPECT_FALSE(monitor.GetStatus().enable_edge);
   monitor.OnFeedback(Enabled(), START_US + 1000000);
-  EXPECT_TRUE(monitor.status().enable_edge);
+  EXPECT_TRUE(monitor.GetStatus().enable_edge);
 }
 
 TEST(JointMonitor, TripsOnEffortTemperatureFault)
@@ -174,36 +174,36 @@ TEST(JointMonitor, NoLimitsOnlyRecords)
   config.timeout_us = TIMEOUT_US;
   JointMonitor monitor(config);
   monitor.OnFeedback(Enabled(100.0f, 200.0f), START_US);
-  EXPECT_FALSE(monitor.status().tripped);
+  EXPECT_FALSE(monitor.GetStatus().tripped);
   monitor.OnFeedback(Fault(), START_US + 1000);
-  EXPECT_FALSE(monitor.status().tripped);
-  EXPECT_TRUE(monitor.status().state.fault);
-  EXPECT_EQ(monitor.status().state.error, 8);
+  EXPECT_FALSE(monitor.GetStatus().tripped);
+  EXPECT_TRUE(monitor.GetStatus().state.fault);
+  EXPECT_EQ(monitor.GetStatus().state.error, 8);
 }
 
 TEST(JointMonitor, StaysTrippedAfterPowerCycle)
 {
   JointMonitor monitor(Limited());
   monitor.OnFeedback(Enabled(5.0f), START_US);
-  ASSERT_TRUE(monitor.status().tripped);
+  ASSERT_TRUE(monitor.GetStatus().tripped);
   monitor.CheckTimeout(START_US + TIMEOUT_US + 1);
-  EXPECT_TRUE(monitor.status().tripped);
+  EXPECT_TRUE(monitor.GetStatus().tripped);
   monitor.OnFeedback(Disabled(), START_US + 1000000);
   monitor.OnFeedback(Enabled(), START_US + 1001000);
   monitor.ClearEnableEdge();
-  EXPECT_TRUE(monitor.status().tripped);
+  EXPECT_TRUE(monitor.GetStatus().tripped);
 }
 
 TEST(JointMonitor, NeverReceivedIsNotStale)
 {
   JointMonitor monitor(Limited());
   monitor.CheckTimeout(START_US);
-  EXPECT_FALSE(monitor.status().stale);
-  EXPECT_EQ(monitor.status().rx_count, 0u);
+  EXPECT_FALSE(monitor.GetStatus().stale);
+  EXPECT_EQ(monitor.GetStatus().rx_count, 0u);
   // 最初の 1 枚は、途絶からの復帰ではなく、1 枚目として数える
   monitor.OnFeedback(Enabled(), START_US + 1000);
-  EXPECT_EQ(monitor.status().fresh_count, 1u);
-  EXPECT_TRUE(monitor.status().enable_edge);
+  EXPECT_EQ(monitor.GetStatus().fresh_count, 1u);
+  EXPECT_TRUE(monitor.GetStatus().enable_edge);
 }
 }  // namespace rabcl
 

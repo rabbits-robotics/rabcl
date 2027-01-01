@@ -12,7 +12,7 @@ LkMotor::LkMotor(const CanMotorConfig & config)
 
 void LkMotor::EncodeWakeUp(CanMotorFrame & out) const
 {
-  out.id = config().command_id;
+  out.id = GetConfig().command_id;
   Can::PrepareLKMotorReadMotorState2(out.data);
 }
 
@@ -23,7 +23,7 @@ bool LkMotor::EncodeDisable(CanMotorFrame & /*out*/) const
 
 void LkMotor::EncodeIdle(CanMotorFrame & out) const
 {
-  out.id = config().command_id;
+  out.id = GetConfig().command_id;
   Can::PrepareLKMotorReadMotorState2(out.data);
 }
 
@@ -39,7 +39,7 @@ bool LkMotor::Supports(ControlMode mode) const
 
 bool LkMotor::EncodeMotor(const JointCommand & command, CanMotorFrame & out) const
 {
-  out.id = config().command_id;
+  out.id = GetConfig().command_id;
   Can::PrepareLKMotorTorqueCmd(static_cast<int16_t>(command.torque), out.data);  // 小数は切り捨て
   return true;
 }

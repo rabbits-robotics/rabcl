@@ -36,7 +36,7 @@ public:
   // yaw を追うか（既定 true）。false の間は UpdateFromImu / UpdateFromChassisRate が yaw を変えない
   // （pitch / roll は追う）。false → true にすると、次の UpdateFromImu で AnchorImu と同じ繋ぎをしてから追う
   void SetYawTracking(bool enabled);
-  bool yaw_tracking() const;
+  bool IsTrackingYaw() const;
   Attitude Get() const;
   void Reset();
 

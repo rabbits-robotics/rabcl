@@ -41,9 +41,9 @@ public:
   // ジャム起因の再接続で噛んだ球の方へ 1 セル進まないため。結果は (−counts_per_cell, tolerance]
   int16_t AlignStepsBackward(int32_t position, float phase_offset, float tolerance) const;
 
-  float target_counts() const {return target_;}
-  int32_t sent_counts() const {return sent_;}
-  int32_t cells() const {return cells_;}
+  float GetTargetCounts() const {return target_;}
+  int32_t GetSentCounts() const {return sent_;}
+  int32_t GetCells() const {return cells_;}
 
 private:
   static constexpr float PERIOD_TOLERANCE_S = 0.001f;  // float の時刻差の誤差吸収（tick 10 ms より十分小さい）

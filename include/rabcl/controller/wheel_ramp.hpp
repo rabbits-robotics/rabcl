@@ -32,14 +32,14 @@ public:
   // dt [s] が 0 以下 / 有限でないときは、値を変えない（accel が 0 以下のときは、目標へ動く）
   void Update(const float target[WHEEL_COUNT], float dt);
   // なだらかにした指令 [rad/s]。index が範囲の外なら 0
-  float wheel(int index) const;
+  float GetWheel(int index) const;
   // なだらかにした指令から出した、車体の旋回 [rad/s]
-  float wz() const;
+  float GetWz() const;
   // 胴体の向きを追うか。無限回転のモードが入っている、または切ったあとで車輪の旋回の分がまだ目標に着いていない
-  bool yaw_tracking() const {return spin_ || settling_;}
-  // 首 Yaw の速度の目標 [rad/s]。胴体の向きを追っている間は −wz()、それ以外は 0
+  bool IsTrackingYaw() const {return spin_ || settling_;}
+  // 首 Yaw の速度の目標 [rad/s]。胴体の向きを追っている間は −GetWz()、それ以外は 0
   // （車輪が動けない間は、値を 0 に戻しているので 0）
-  float yaw_rate_target() const;
+  float GetYawRateTarget() const;
   void Reset();
 
 private:

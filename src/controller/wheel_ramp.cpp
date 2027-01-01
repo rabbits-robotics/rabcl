@@ -57,19 +57,19 @@ void WheelRamp::Update(const float target[WHEEL_COUNT], float dt)
   }
 }
 
-float WheelRamp::wheel(int index) const
+float WheelRamp::GetWheel(int index) const
 {
   return (index >= 0 && index < WHEEL_COUNT) ? wheel_[index] : 0.0f;
 }
 
-float WheelRamp::wz() const
+float WheelRamp::GetWz() const
 {
   return config_.rot_to_body * Mean();
 }
 
-float WheelRamp::yaw_rate_target() const
+float WheelRamp::GetYawRateTarget() const
 {
-  return yaw_tracking() ? -wz() : 0.0f;
+  return IsTrackingYaw() ? -GetWz() : 0.0f;
 }
 
 void WheelRamp::Reset()

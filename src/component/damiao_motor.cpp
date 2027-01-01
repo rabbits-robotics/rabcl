@@ -40,13 +40,13 @@ DamiaoMotor::DamiaoMotor(const CanMotorConfig & config, DamiaoModel model)
 
 void DamiaoMotor::EncodeWakeUp(CanMotorFrame & out) const
 {
-  out.id = config().command_id;
+  out.id = GetConfig().command_id;
   Can::PrepareDMMotorEnable(out.data);
 }
 
 bool DamiaoMotor::EncodeDisable(CanMotorFrame & out) const
 {
-  out.id = config().command_id;
+  out.id = GetConfig().command_id;
   Can::PrepareDMMotorDisable(out.data);
   return true;
 }
@@ -54,7 +54,7 @@ bool DamiaoMotor::EncodeDisable(CanMotorFrame & out) const
 void DamiaoMotor::EncodeIdle(CanMotorFrame & out) const
 {
   const ModelRange range = RangeOf(model_);
-  out.id = config().command_id;
+  out.id = GetConfig().command_id;
   Can::PrepareDMMotorMITCmd(
     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, range.pmax, range.vmax, range.tmax, out.data);
 }
@@ -71,13 +71,13 @@ bool DamiaoMotor::Supports(ControlMode mode) const
 
 bool DamiaoMotor::EncodeMotor(const JointCommand & command, CanMotorFrame & out) const
 {
-  if (config().mode == ControlMode::VELOCITY) {
-    out.id = VELOCITY_ID_OFFSET + config().command_id;
+  if (GetConfig().mode == ControlMode::VELOCITY) {
+    out.id = VELOCITY_ID_OFFSET + GetConfig().command_id;
     Can::PrepareDMMotorVelocityCmd(command.velocity, out.data);
     return true;
   }
   const ModelRange range = RangeOf(model_);
-  out.id = config().command_id;
+  out.id = GetConfig().command_id;
   Can::PrepareDMMotorMITCmd(
     command.position, command.velocity, command.kp, command.kd, command.torque,
     range.pmax, range.vmax, range.tmax, out.data);
@@ -96,7 +96,7 @@ bool DamiaoMotor::DecodeMotor(const uint8_t data[8], MotorState & state) const
   state.temperature = info.temperature_;
   // 先頭バイトは「CAN ID の下位 8 bit | 状態 << 4」。ID が 16 以上だと、状態に ID のビット 4〜7 が混ざるので落とす。
   // 落としたビットは区別できない（ID 0x43 なら、過電圧 8 とロータの過熱 C が、どちらも 8 になる）
-  const uint8_t id_bits = static_cast<uint8_t>((config().command_id >> 4) & 0x0F);
+  const uint8_t id_bits = static_cast<uint8_t>((GetConfig().command_id >> 4) & 0x0F);
   state.error = static_cast<uint8_t>(Can::DMFeedbackError(data) & ~id_bits);
   state.enabled = state.error == STATE_ENABLED;
   state.fault = state.error >= STATE_FAULT_MIN;

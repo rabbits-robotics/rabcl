@@ -46,7 +46,7 @@ void JointMonitor::ClearEnableEdge()
   status_.enable_edge = false;
 }
 
-const JointStatus & JointMonitor::status() const
+const JointStatus & JointMonitor::GetStatus() const
 {
   return status_;
 }

@@ -41,7 +41,7 @@ public:
   void SetGyroBias(const float bias[3]);  // [rad/s] 機体の軸。gyro から引く。既定は 0
   Attitude Get() const;                   // [rad]。初期化の前は 0
   void GetRate(float rate[3]) const;      // [rad/s] 直前の Update で使った、バイアスを引いたあとの角速度
-  bool initialized() const {return initialized_;}
+  bool IsInitialized() const {return initialized_;}
   void Reset();                           // 姿勢を捨てて、初期化の前に戻す（時定数とバイアスは残す）
 
 private:

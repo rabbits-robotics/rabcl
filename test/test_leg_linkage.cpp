@@ -86,8 +86,8 @@ TEST(LegLinkage, OutOfRangeReturnsFalseAndKeepsOutput)
 TEST(LegLinkage, DropRangeAndJacobian)
 {
   LegLinkage link(GAMMA);
-  EXPECT_NEAR(link.drop_min(), 0.06518f, 1e-4f);
-  EXPECT_NEAR(link.drop_max(), 0.12086f, 1e-4f);
+  EXPECT_NEAR(link.GetDropMin(), 0.06518f, 1e-4f);
+  EXPECT_NEAR(link.GetDropMax(), 0.12086f, 1e-4f);
   EXPECT_NEAR(link.DropJacobian(0.15f), 0.0273f, 5e-4f);
   EXPECT_NEAR(link.DropJacobian(0.8f), 0.0385f, 5e-4f);
   EXPECT_GT(link.DropJacobian(0.0f), 0.0f);

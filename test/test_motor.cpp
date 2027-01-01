@@ -348,7 +348,7 @@ TEST(CanMotorBase, IsValidChecksConfig)
 {
   const CanMotorConfig good = Config(0x141, ControlMode::TORQUE);
   EXPECT_TRUE(LkMotor(good).IsValid());
-  EXPECT_EQ(LkMotor(good).config().feedback_id, good.feedback_id);
+  EXPECT_EQ(LkMotor(good).GetConfig().feedback_id, good.feedback_id);
 
   CanMotorConfig config = good;
   config.sign = -1.0f;
@@ -391,8 +391,8 @@ TEST(CanMotorBase, TableOfMixedMotors)
   ASSERT_EQ(table.size(), 10u);
   for (const CanMotorBase * motor : table) {
     EXPECT_TRUE(motor->IsValid());
-    const uint32_t id = motor->config().command_id;
-    const bool velocity = motor->config().mode == ControlMode::VELOCITY;
+    const uint32_t id = motor->GetConfig().command_id;
+    const bool velocity = motor->GetConfig().mode == ControlMode::VELOCITY;
     CanMotorFrame frame = DirtyFrame();
     EXPECT_TRUE(motor->EncodeCommand(JointCommand(), frame));
     EXPECT_EQ(frame.id, velocity ? 0x200u + id : id);

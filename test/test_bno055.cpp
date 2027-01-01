@@ -258,10 +258,10 @@ TEST_F(BNO055SequencerTest, BootSequenceOpsInOrder)
   ExpectWrite(ops_[5], 0x42, 0x00);
   ExpectWrite(ops_[6], 0x3D, 0x08);
   ExpectRead(ops_[7], 0x39, 1);
-  EXPECT_TRUE(seq.running());
-  EXPECT_EQ(seq.state(), State::RUNNING);
+  EXPECT_TRUE(seq.IsRunning());
+  EXPECT_EQ(seq.GetState(), State::RUNNING);
   EXPECT_EQ(CountRead(0x38), 0);
-  EXPECT_EQ(seq.error_count(), 0u);
+  EXPECT_EQ(seq.GetErrorCount(), 0u);
 }
 
 TEST_F(BNO055SequencerTest, ExternalCrystalAddsClockSteps)
@@ -275,7 +275,7 @@ TEST_F(BNO055SequencerTest, ExternalCrystalAddsClockSteps)
   ExpectRead(ops_[6], 0x38, 1);
   ExpectWrite(ops_[7], 0x3F, 0x80);
   ExpectWrite(ops_[8], 0x3D, 0x08);
-  EXPECT_TRUE(seq.running());
+  EXPECT_TRUE(seq.IsRunning());
 }
 
 TEST_F(BNO055SequencerTest, ModeSwitchWaits)
@@ -295,7 +295,7 @@ TEST_F(BNO055SequencerTest, RunningReadsEvery10ms)
 {
   BNO055Sequencer seq(DefaultConfig());
   Run(seq, 0, 800);
-  ASSERT_TRUE(seq.running());
+  ASSERT_TRUE(seq.IsRunning());
   ops_.clear();
   Run(seq, 801, 1800);  // 1 s
   EXPECT_EQ(CountRead(0x14), 99);
@@ -321,7 +321,7 @@ TEST_F(BNO055SequencerTest, SampleIsScaled)
   EXPECT_EQ(samples, 99);
   EXPECT_FLOAT_EQ(sample_.gyro[2], 1.0f);
   EXPECT_NEAR(sample_.euler[0], static_cast<float>(M_PI), 1e-3f);
-  EXPECT_EQ(seq.calib_stat(), 0xF0);
+  EXPECT_EQ(seq.GetCalibStat(), 0xF0);
   EXPECT_EQ(sample_.calib_stat, 0xF0);
 }
 
@@ -333,37 +333,37 @@ TEST_F(BNO055SequencerTest, TimeoutReissuesAndCountsError)
   ASSERT_EQ(ops_.size(), 1u);
   Run(seq, 701, 719);
   EXPECT_EQ(ops_.size(), 1u);  // 20 ms 未満は待つ
-  EXPECT_TRUE(seq.waiting());
+  EXPECT_TRUE(seq.IsWaiting());
   Run(seq, 720, 721);
   EXPECT_EQ(ops_.size(), 2u);  // 再発行
   ExpectRead(ops_[1], 0x00, 1);
-  EXPECT_EQ(seq.error_count(), 1u);
+  EXPECT_EQ(seq.GetErrorCount(), 1u);
   answer_ = true;
   Run(seq, 722, 800);
-  EXPECT_EQ(seq.error_count(), 0u);
-  EXPECT_TRUE(seq.running());
+  EXPECT_EQ(seq.GetErrorCount(), 0u);
+  EXPECT_TRUE(seq.IsRunning());
 }
 
 TEST_F(BNO055SequencerTest, BusOverrunRetriesWithoutReinit)
 {
   BNO055Sequencer seq(DefaultConfig());
   Run(seq, 0, 800);
-  ASSERT_TRUE(seq.running());
+  ASSERT_TRUE(seq.IsRunning());
   fail_error_ = 0x07;
   Run(seq, 801, 850);  // 5 回分
-  EXPECT_EQ(seq.reinit_count(), 0u);
-  EXPECT_TRUE(seq.running());
-  EXPECT_EQ(seq.error_count(), 5u);
+  EXPECT_EQ(seq.GetReinitCount(), 0u);
+  EXPECT_TRUE(seq.IsRunning());
+  EXPECT_EQ(seq.GetErrorCount(), 5u);
   fail_error_ = 0;
   Run(seq, 851, 870);
-  EXPECT_EQ(seq.error_count(), 0u);
+  EXPECT_EQ(seq.GetErrorCount(), 0u);
 }
 
 TEST_F(BNO055SequencerTest, SoftResetAfterTooManyErrors)
 {
   BNO055Sequencer seq(DefaultConfig());
   Run(seq, 0, 800);
-  ASSERT_TRUE(seq.running());
+  ASSERT_TRUE(seq.IsRunning());
   fail_error_ = 0x07;
   ops_.clear();
   Run(seq, 801, 920);  // 11 回失敗 → SOFT_RESET
@@ -375,9 +375,9 @@ TEST_F(BNO055SequencerTest, SoftResetAfterTooManyErrors)
     }
   }
   EXPECT_TRUE(reset_seen);
-  EXPECT_EQ(seq.reinit_count(), 1u);
-  EXPECT_FALSE(seq.running());
-  EXPECT_EQ(seq.state(), State::BOOT_WAIT);
+  EXPECT_EQ(seq.GetReinitCount(), 1u);
+  EXPECT_FALSE(seq.IsRunning());
+  EXPECT_EQ(seq.GetState(), State::BOOT_WAIT);
   fail_error_ = 0;
   ops_.clear();
   Run(seq, 921, 1500);  // リセットは 902 ms 付近 → 1602 ms まで boot_wait
@@ -385,7 +385,7 @@ TEST_F(BNO055SequencerTest, SoftResetAfterTooManyErrors)
   Run(seq, 1501, 1700);
   ASSERT_FALSE(ops_.empty());
   ExpectRead(ops_[0], 0x00, 1);
-  EXPECT_TRUE(seq.running());
+  EXPECT_TRUE(seq.IsRunning());
 }
 
 TEST_F(BNO055SequencerTest, WrongChipIdNeverRuns)
@@ -393,8 +393,8 @@ TEST_F(BNO055SequencerTest, WrongChipIdNeverRuns)
   chip_id_ = 0x55;
   BNO055Sequencer seq(DefaultConfig());
   Run(seq, 0, 5000);
-  EXPECT_FALSE(seq.running());
-  EXPECT_GE(seq.reinit_count(), 1u);
+  EXPECT_FALSE(seq.IsRunning());
+  EXPECT_GE(seq.GetReinitCount(), 1u);
   EXPECT_GT(ops_.size(), 10u);  // 固まらず操作を出し続ける
 }
 
@@ -404,18 +404,18 @@ TEST_F(BNO055SequencerTest, SysStatusErrorReadsSysErr)
   sys_err_ = 3;
   BNO055Sequencer seq(DefaultConfig());
   Run(seq, 0, 1000);  // 読み直しは 10 ms 間隔 → 11 回で約 120 ms
-  EXPECT_FALSE(seq.running());
-  EXPECT_EQ(seq.sys_err(), 3);
+  EXPECT_FALSE(seq.IsRunning());
+  EXPECT_EQ(seq.GetSysErr(), 3);
   EXPECT_GE(CountRead(0x3A), 1);
   EXPECT_GE(CountRead(0x39), 2);  // 再試行している
-  EXPECT_GE(seq.reinit_count(), 1u);  // 再試行がしきい値に達してソフトリセットした
+  EXPECT_GE(seq.GetReinitCount(), 1u);  // 再試行がしきい値に達してソフトリセットした
 }
 
 TEST_F(BNO055SequencerTest, RestartGoesToSoftReset)
 {
   BNO055Sequencer seq(DefaultConfig());
   Run(seq, 0, 800);
-  ASSERT_TRUE(seq.running());
+  ASSERT_TRUE(seq.IsRunning());
   seq.Restart(801);
   ops_.clear();
   Run(seq, 802, 820);
@@ -423,7 +423,7 @@ TEST_F(BNO055SequencerTest, RestartGoesToSoftReset)
   EXPECT_EQ(ops_[0].kind, Op::Kind::WRITE);
   EXPECT_EQ(ops_[0].reg, 0x3F);
   EXPECT_EQ(ops_[0].data[0], 0x20);
-  EXPECT_FALSE(seq.running());
+  EXPECT_FALSE(seq.IsRunning());
 }
 
 TEST_F(BNO055SequencerTest, HeadingWrapsToSignedYaw)
@@ -443,7 +443,7 @@ TEST_F(BNO055SequencerTest, ZeroPeriodReadsOnEveryNext)
   c.sample_period_ms = 0;
   BNO055Sequencer seq(c);
   Run(seq, 0, 800);
-  ASSERT_TRUE(seq.running());
+  ASSERT_TRUE(seq.IsRunning());
   ops_.clear();
   Run(seq, 801, 850);  // 50 回呼ぶ → 50 回読む
   EXPECT_EQ(CountRead(0x14) + CountRead(0x35), 50);
@@ -455,15 +455,15 @@ TEST_F(BNO055SequencerTest, SysStatusInitializingWaitsWithoutError)
   sys_status_ = 3;
   BNO055Sequencer seq(DefaultConfig());
   Run(seq, 0, 760);
-  EXPECT_EQ(seq.error_count(), 0u);
-  EXPECT_EQ(seq.reinit_count(), 0u);
+  EXPECT_EQ(seq.GetErrorCount(), 0u);
+  EXPECT_EQ(seq.GetReinitCount(), 0u);
   EXPECT_EQ(CountRead(0x3A), 0);
   const int reads_before = CountRead(0x39);
   EXPECT_GE(reads_before, 2);
   EXPECT_LE(reads_before, 5);  // 約 10 ms ごと（731 〜 760 ms）
   sys_status_ = 5;
   Run(seq, 761, 800);
-  EXPECT_TRUE(seq.running());
+  EXPECT_TRUE(seq.IsRunning());
 }
 
 TEST(BNO055SequencerState, StateNames)
@@ -595,28 +595,28 @@ TEST_F(BNO055UartDriverTest, BootSequenceBytes)
   EXPECT_EQ(fake_.requests[5], Bytes({0xAA, 0x00, 0x42, 0x01, 0x00}));
   EXPECT_EQ(fake_.requests[6], Bytes({0xAA, 0x00, 0x3D, 0x01, 0x08}));
   EXPECT_EQ(fake_.requests[7], Bytes({0xAA, 0x01, 0x39, 0x01}));
-  EXPECT_TRUE(driver.sequencer().running());
+  EXPECT_TRUE(driver.GetSequencer().IsRunning());
 }
 
 TEST_F(BNO055UartDriverTest, ExpectedResponseLen)
 {
   BNO055UartDriver driver(BNO055Config{});
-  EXPECT_EQ(driver.expected_response_len(), 0u);
+  EXPECT_EQ(driver.GetExpectedResponseLen(), 0u);
   uint8_t tx[16];
   ASSERT_EQ(driver.Tick(700, tx, sizeof(tx)), 4u);  // CHIP_ID 読み
-  EXPECT_EQ(driver.expected_response_len(), 3u);
+  EXPECT_EQ(driver.GetExpectedResponseLen(), 3u);
   const uint8_t id[3] = {0xBB, 0x01, 0xA0};
   driver.Feed(id, 3, 700, sample_);
-  EXPECT_EQ(driver.expected_response_len(), 0u);
+  EXPECT_EQ(driver.GetExpectedResponseLen(), 0u);
   ASSERT_EQ(driver.Tick(701, tx, sizeof(tx)), 5u);  // OPR_MODE 書き
-  EXPECT_EQ(driver.expected_response_len(), 2u);
+  EXPECT_EQ(driver.GetExpectedResponseLen(), 2u);
   const uint8_t ack[2] = {0xEE, 0x01};
   driver.Feed(ack, 2, 701, sample_);
   Run(driver, 702, 800);
-  ASSERT_TRUE(driver.sequencer().running());
+  ASSERT_TRUE(driver.GetSequencer().IsRunning());
   Run(driver, 801, 810);  // RUNNING は 731 ms から 10 ms ごと → 801 で読み、次は 811
   ASSERT_EQ(driver.Tick(811, tx, sizeof(tx)), 4u);  // データ読み
-  EXPECT_EQ(driver.expected_response_len(), 14u);
+  EXPECT_EQ(driver.GetExpectedResponseLen(), 14u);
 }
 
 TEST_F(BNO055UartDriverTest, SampleFromSplitBytes)
@@ -625,7 +625,7 @@ TEST_F(BNO055UartDriverTest, SampleFromSplitBytes)
   fake_.data[5] = 900 >> 8;
   BNO055UartDriver driver(BNO055Config{});
   Run(driver, 0, 800);
-  ASSERT_TRUE(driver.sequencer().running());
+  ASSERT_TRUE(driver.GetSequencer().IsRunning());
   uint8_t tx[16];
   Run(driver, 801, 810);
   ASSERT_EQ(driver.Tick(811, tx, sizeof(tx)), 4u);
@@ -634,14 +634,14 @@ TEST_F(BNO055UartDriverTest, SampleFromSplitBytes)
   EXPECT_FALSE(driver.Feed(reply.data(), 3, 811, sample_));
   EXPECT_TRUE(driver.Feed(reply.data() + 3, 11, 812, sample_));
   EXPECT_FLOAT_EQ(sample_.gyro[2], 1.0f);
-  EXPECT_EQ(driver.last_request_ms(), 811u);
+  EXPECT_EQ(driver.GetLastRequestMs(), 811u);
 }
 
 TEST_F(BNO055UartDriverTest, LateResponseAfterTimeoutIsIgnored)
 {
   BNO055UartDriver driver(BNO055Config{});
   Run(driver, 0, 800);
-  ASSERT_TRUE(driver.sequencer().running());
+  ASSERT_TRUE(driver.GetSequencer().IsRunning());
   uint8_t tx[16];
   Run(driver, 801, 810);
   ASSERT_EQ(driver.Tick(811, tx, sizeof(tx)), 4u);  // データ読み。応答しない
@@ -655,13 +655,13 @@ TEST_F(BNO055UartDriverTest, LateResponseAfterTimeoutIsIgnored)
     }
   }
   ASSERT_EQ(resent, 4u);
-  EXPECT_EQ(driver.sequencer().error_count(), 1u);
+  EXPECT_EQ(driver.GetSequencer().GetErrorCount(), 1u);
   // 再送の直後に「前の応答」が届いても、形が合うので正当な応答として受ける（内容は同じ）。
   // 待っていないときに届いたバイトは捨てられる: 応答を 2 回続けて入れると 2 回目は無視
   EXPECT_TRUE(driver.Feed(late.data(), late.size(), 841, sample_));
   EXPECT_FALSE(driver.Feed(late.data(), late.size(), 842, sample_));
-  EXPECT_FALSE(driver.sequencer().waiting());
-  EXPECT_EQ(driver.sequencer().error_count(), 0u);
+  EXPECT_FALSE(driver.GetSequencer().IsWaiting());
+  EXPECT_EQ(driver.GetSequencer().GetErrorCount(), 0u);
 }
 
 TEST_F(BNO055UartDriverTest, GarbageWhileIdleIsIgnored)
@@ -669,10 +669,10 @@ TEST_F(BNO055UartDriverTest, GarbageWhileIdleIsIgnored)
   BNO055UartDriver driver(BNO055Config{});
   const uint8_t garbage[6] = {0xFF, 0xFF, 0xBB, 0x05, 0x01, 0x02};
   EXPECT_FALSE(driver.Feed(garbage, sizeof(garbage), 100, sample_));
-  EXPECT_EQ(driver.sequencer().state(), BNO055Sequencer::State::BOOT_WAIT);
+  EXPECT_EQ(driver.GetSequencer().GetState(), BNO055Sequencer::State::BOOT_WAIT);
   Run(driver, 101, 800);
-  EXPECT_TRUE(driver.sequencer().running());
-  EXPECT_EQ(driver.sequencer().error_count(), 0u);
+  EXPECT_TRUE(driver.GetSequencer().IsRunning());
+  EXPECT_EQ(driver.GetSequencer().GetErrorCount(), 0u);
 }
 
 TEST_F(BNO055UartDriverTest, SoftResetIsSentWithoutWaiting)
@@ -687,8 +687,8 @@ TEST_F(BNO055UartDriverTest, SoftResetIsSentWithoutWaiting)
     }
   }
   EXPECT_TRUE(reset_seen);
-  EXPECT_GE(driver.sequencer().reinit_count(), 1u);
-  EXPECT_EQ(driver.expected_response_len(), 0u);
+  EXPECT_GE(driver.GetSequencer().GetReinitCount(), 1u);
+  EXPECT_EQ(driver.GetExpectedResponseLen(), 0u);
 }
 
 TEST_F(BNO055UartDriverTest, DataResponseToWriteCountsError)
@@ -710,8 +710,8 @@ TEST_F(BNO055UartDriverTest, DataResponseToWriteCountsError)
   ASSERT_EQ(n, 5u);  // OPR_MODE の書き
   const uint8_t data_reply[3] = {0xBB, 0x01, 0x00};  // 書きに対して、読みの形（BB）の応答
   EXPECT_FALSE(driver.Feed(data_reply, sizeof(data_reply), t, sample_));
-  EXPECT_EQ(driver.sequencer().error_count(), 1u);
-  EXPECT_FALSE(driver.sequencer().waiting());
+  EXPECT_EQ(driver.GetSequencer().GetErrorCount(), 1u);
+  EXPECT_FALSE(driver.GetSequencer().IsWaiting());
 }
 
 TEST_F(BNO055UartDriverTest, ReadAnsweredWithWrongOrZeroLength)
@@ -727,20 +727,20 @@ TEST_F(BNO055UartDriverTest, ReadAnsweredWithWrongOrZeroLength)
   // 長さ 0 の応答はパーサが捨てる。結果にならないので、待ちのまま
   const uint8_t zero_len[2] = {0xBB, 0x00};
   EXPECT_FALSE(driver.Feed(zero_len, sizeof(zero_len), t, sample_));
-  EXPECT_TRUE(driver.sequencer().waiting());
-  EXPECT_EQ(driver.sequencer().error_count(), 0u);
+  EXPECT_TRUE(driver.GetSequencer().IsWaiting());
+  EXPECT_EQ(driver.GetSequencer().GetErrorCount(), 0u);
   // 頼んだ長さ（1）と違う長さ（2）の応答は失敗として数える
   const uint8_t wrong_len[4] = {0xBB, 0x02, 0xA0, 0x00};
   EXPECT_FALSE(driver.Feed(wrong_len, sizeof(wrong_len), t, sample_));
-  EXPECT_FALSE(driver.sequencer().waiting());
-  EXPECT_EQ(driver.sequencer().error_count(), 1u);
+  EXPECT_FALSE(driver.GetSequencer().IsWaiting());
+  EXPECT_EQ(driver.GetSequencer().GetErrorCount(), 1u);
 }
 
 TEST_F(BNO055UartDriverTest, FeedDuringRestartIsIgnored)
 {
   BNO055UartDriver driver(BNO055Config{});
   Run(driver, 0, 800);
-  ASSERT_TRUE(driver.sequencer().running());
+  ASSERT_TRUE(driver.GetSequencer().IsRunning());
   uint8_t tx[16];
   Run(driver, 801, 810);
   ASSERT_EQ(driver.Tick(811, tx, sizeof(tx)), 4u);  // データ読み。応答が来る前に Restart
@@ -748,14 +748,14 @@ TEST_F(BNO055UartDriverTest, FeedDuringRestartIsIgnored)
   driver.Restart(812);
   // Restart のあとに届いた応答は捨てる（サンプルにしない、エラーにも数えない）
   EXPECT_FALSE(driver.Feed(late.data(), late.size(), 813, sample_));
-  EXPECT_EQ(driver.sequencer().state(), BNO055Sequencer::State::SOFT_RESET);
-  EXPECT_EQ(driver.sequencer().error_count(), 0u);
+  EXPECT_EQ(driver.GetSequencer().GetState(), BNO055Sequencer::State::SOFT_RESET);
+  EXPECT_EQ(driver.GetSequencer().GetErrorCount(), 0u);
   // 次の Tick でソフトリセットを送り、起動待ちへ。その間のバイトも捨てる
   ASSERT_EQ(driver.Tick(814, tx, sizeof(tx)), 5u);
   EXPECT_EQ(std::vector<uint8_t>(tx, tx + 5), Bytes({0xAA, 0x00, 0x3F, 0x01, 0x20}));
-  EXPECT_EQ(driver.sequencer().state(), BNO055Sequencer::State::BOOT_WAIT);
+  EXPECT_EQ(driver.GetSequencer().GetState(), BNO055Sequencer::State::BOOT_WAIT);
   EXPECT_FALSE(driver.Feed(late.data(), late.size(), 815, sample_));
-  EXPECT_EQ(driver.sequencer().state(), BNO055Sequencer::State::BOOT_WAIT);
+  EXPECT_EQ(driver.GetSequencer().GetState(), BNO055Sequencer::State::BOOT_WAIT);
 }
 
 TEST_F(BNO055UartDriverTest, LastRequestMs)
@@ -764,7 +764,7 @@ TEST_F(BNO055UartDriverTest, LastRequestMs)
   uint8_t tx[16];
   EXPECT_EQ(driver.Tick(500, tx, sizeof(tx)), 0u);
   ASSERT_EQ(driver.Tick(1234, tx, sizeof(tx)), 4u);
-  EXPECT_EQ(driver.last_request_ms(), 1234u);
+  EXPECT_EQ(driver.GetLastRequestMs(), 1234u);
 }
 
 // --- BNO055I2cDriver: 抽象レジスタバスの偽実装 ---
@@ -843,7 +843,7 @@ TEST_F(BNO055I2cDriverTest, BootSequenceOnBus)
   ASSERT_GE(bus_.reads.size(), 2u);
   EXPECT_EQ(bus_.reads[0].first, 0x00);
   EXPECT_EQ(bus_.reads[1].first, 0x39);
-  EXPECT_TRUE(driver.sequencer().running());
+  EXPECT_TRUE(driver.GetSequencer().IsRunning());
 }
 
 TEST_F(BNO055I2cDriverTest, SampleFromBus)
@@ -854,7 +854,7 @@ TEST_F(BNO055I2cDriverTest, SampleFromBus)
   bus_.regs[0x1B] = 2827 >> 8;
   BNO055I2cDriver driver(BNO055Config{}, bus_);
   Run(driver, 0, 800);
-  ASSERT_TRUE(driver.sequencer().running());
+  ASSERT_TRUE(driver.GetSequencer().IsRunning());
   const int samples = Run(driver, 801, 1000);
   EXPECT_EQ(samples, 20);
   EXPECT_FLOAT_EQ(sample_.gyro[2], 1.0f);
@@ -865,10 +865,10 @@ TEST_F(BNO055I2cDriverTest, BusFailureCountsAndResets)
 {
   BNO055I2cDriver driver(BNO055Config{}, bus_);
   Run(driver, 0, 800);
-  ASSERT_TRUE(driver.sequencer().running());
+  ASSERT_TRUE(driver.GetSequencer().IsRunning());
   bus_.fail_next = 11;
   Run(driver, 801, 1000);
-  EXPECT_EQ(driver.sequencer().reinit_count(), 1u);
+  EXPECT_EQ(driver.GetSequencer().GetReinitCount(), 1u);
   bool reset_seen = false;
   for (const auto & w : bus_.writes) {
     if (w.first == 0x3F && w.second[0] == 0x20) {
@@ -876,7 +876,7 @@ TEST_F(BNO055I2cDriverTest, BusFailureCountsAndResets)
     }
   }
   EXPECT_TRUE(reset_seen);
-  EXPECT_FALSE(driver.sequencer().running());
+  EXPECT_FALSE(driver.GetSequencer().IsRunning());
 }
 
 }  // namespace rabcl

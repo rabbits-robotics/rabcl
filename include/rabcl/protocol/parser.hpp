@@ -23,8 +23,8 @@ public:
   void Feed(const uint8_t * data, size_t len, FrameHandler on_frame, void * ctx);
   void Reset();
 
-  uint32_t crc_errors() const {return crc_errors_;}
-  uint32_t resyncs() const {return resyncs_;}  // ヘッダ探索に戻った回数（CRC 不一致を除く）
+  uint32_t GetCrcErrors() const {return crc_errors_;}
+  uint32_t GetResyncs() const {return resyncs_;}  // ヘッダ探索に戻った回数（CRC 不一致を除く）
 
 private:
   enum class State : uint8_t

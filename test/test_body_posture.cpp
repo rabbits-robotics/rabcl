@@ -28,7 +28,7 @@ protected:
   float Drop(int i) const
   {
     LegPose p;
-    EXPECT_TRUE(posture_.linkage().Forward(out_[i], p));
+    EXPECT_TRUE(posture_.GetLinkage().Forward(out_[i], p));
     return p.wheel_drop;
   }
 
@@ -199,7 +199,7 @@ TEST_F(BodyPostureTest, NonPositiveTiltRadiusGivesNoTilt)
   flat.Solve(0.75f, 0.15f, 0.0f, 0.0f, out);
   for (float v : out) {
     LegPose p;
-    ASSERT_TRUE(flat.linkage().Forward(v, p));
+    ASSERT_TRUE(flat.GetLinkage().Forward(v, p));
     EXPECT_NEAR(p.wheel_drop, 0.103718f, 1e-4f);
   }
 }

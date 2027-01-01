@@ -20,7 +20,7 @@ public:
   explicit AngleRate(const AngleRateConfig & config);
   // angle [rad]、dt [s]（前回からの時間）。ならした速さ [rad/s] を返す。最初の 1 回は差分をとらない
   float Update(float angle, float dt);
-  float rate() const {return rate_;}
+  float GetRate() const {return rate_;}
   // 速さを 0 に戻し、前の角度も忘れる（次の 1 回は差分をとらない）
   void Reset();
 

@@ -222,7 +222,7 @@ TEST(St3215, SetModeSucceedsWhenEepromWriteAcksAreLate)
   port.replies = {ACK, {}, READ_MODE_3, {}, READ_LOCK_1};
   St3215 s(port, 1);
   EXPECT_TRUE(s.SetMode(P::Mode::STEP));
-  EXPECT_EQ(2u, s.timeouts());
+  EXPECT_EQ(2u, s.GetTimeouts());
 }
 
 // 読み戻しが 1 回目で遅れた応答（書き込みの ACK）に化けても、1 回だけ読み直して判定する
@@ -261,7 +261,7 @@ TEST(St3215, NoResponseCountsTimeout)
   FakePort port;
   St3215 s(port, 1);
   EXPECT_FALSE(s.Ping());
-  EXPECT_EQ(1u, s.timeouts());
+  EXPECT_EQ(1u, s.GetTimeouts());
 }
 
 TEST(St3215, ResponseFromOtherIdFails)
@@ -270,8 +270,8 @@ TEST(St3215, ResponseFromOtherIdFails)
   port.reply = {0xFF, 0xFF, 0x02, 0x02, 0x00, 0xFB};  // ID 2 の ACK
   St3215 s(port, 1);
   EXPECT_FALSE(s.Ping());
-  EXPECT_EQ(1u, s.bad_responses());
-  EXPECT_EQ(0u, s.timeouts());
+  EXPECT_EQ(1u, s.GetBadResponses());
+  EXPECT_EQ(0u, s.GetTimeouts());
 }
 
 TEST(St3215, BadChecksumCountsBadResponse)
@@ -280,8 +280,8 @@ TEST(St3215, BadChecksumCountsBadResponse)
   port.reply = {0xFF, 0xFF, 0x01, 0x02, 0x00, 0xFD};
   St3215 s(port, 1);
   EXPECT_FALSE(s.Ping());
-  EXPECT_EQ(1u, s.bad_responses());
-  EXPECT_EQ(0u, s.timeouts());
+  EXPECT_EQ(1u, s.GetBadResponses());
+  EXPECT_EQ(0u, s.GetTimeouts());
 }
 
 TEST(St3215, ErrorByteIsKept)
@@ -290,7 +290,7 @@ TEST(St3215, ErrorByteIsKept)
   port.reply = {0xFF, 0xFF, 0x01, 0x02, 0x20, 0xDC};
   St3215 s(port, 1);
   EXPECT_TRUE(s.Ping());
-  EXPECT_EQ(0x20, s.last_error());
+  EXPECT_EQ(0x20, s.GetLastError());
 }
 
 }  // namespace rabcl

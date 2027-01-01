@@ -442,14 +442,14 @@ bool BNO055UartDriver::Feed(
   const uint8_t * data, size_t len, uint32_t now_ms, BNO055Sample & sample)
 {
   for (size_t i = 0; i < len; ++i) {
-    if (!sequencer_.waiting()) {
+    if (!sequencer_.IsWaiting()) {
       return false;  // 待っていないバイトは捨てる
     }
     BNO055Uart::Response resp = {};
     if (!uart_.Push(data[i], resp)) {
       continue;
     }
-    const BNO055Op & op = sequencer_.pending();
+    const BNO055Op & op = sequencer_.GetPending();
     BNO055Result r = {};
     if (resp.is_data) {
       if (op.kind != BNO055Op::Kind::READ) {
@@ -476,12 +476,12 @@ bool BNO055UartDriver::Feed(
   return false;
 }
 
-size_t BNO055UartDriver::expected_response_len() const
+size_t BNO055UartDriver::GetExpectedResponseLen() const
 {
-  if (!sequencer_.waiting()) {
+  if (!sequencer_.IsWaiting()) {
     return 0;
   }
-  const BNO055Op & op = sequencer_.pending();
+  const BNO055Op & op = sequencer_.GetPending();
   return op.kind == BNO055Op::Kind::READ ? 2 + static_cast<size_t>(op.len) : 2;
 }
 

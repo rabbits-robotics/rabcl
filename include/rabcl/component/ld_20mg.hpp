@@ -24,7 +24,7 @@ public:
   void Update(double cmd_vel);
   int16_t CalcMotorOutput();
 
-  double GetCmdPos();
+  double GetCmdPos() const;
 
 private:
   double min_pos_;    // rad

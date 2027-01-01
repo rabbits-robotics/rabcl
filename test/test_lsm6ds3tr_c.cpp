@@ -170,9 +170,9 @@ TEST(LSM6DS3TRCDriver, SettleThenRunning)
   FakeBus bus;
   LSM6DS3TRCDriver driver(bus, TestConfig());
   LSM6DS3TRCSample s = {};
-  EXPECT_FALSE(driver.running());
+  EXPECT_FALSE(driver.IsRunning());
   ASSERT_GT(TickUntilSample(driver, bus, s), 0);
-  EXPECT_TRUE(driver.running());
+  EXPECT_TRUE(driver.IsRunning());
 
   // 設定の最後の書き込みから settle_ms たつまでは、true を返さない
   const uint32_t last_config_t = bus.ops[6].t;
@@ -192,8 +192,8 @@ TEST(LSM6DS3TRCDriver, SettleThenRunning)
   EXPECT_TRUE(driver.Tick(bus.now++, s));
   ASSERT_EQ(bus.ops.size(), before + 1);
   ExpectRead(bus.ops.back(), 0x22, 12);
-  EXPECT_EQ(driver.error_count(), 0u);
-  EXPECT_EQ(driver.reinit_count(), 0u);
+  EXPECT_EQ(driver.GetErrorCount(), 0u);
+  EXPECT_EQ(driver.GetReinitCount(), 0u);
 }
 
 TEST(LSM6DS3TRCDriver, WrongIdWritesNothing)
@@ -204,8 +204,8 @@ TEST(LSM6DS3TRCDriver, WrongIdWritesNothing)
   LSM6DS3TRCSample s = {};
   EXPECT_EQ(TickUntilSample(driver, bus, s, 200), -1);
   EXPECT_EQ(bus.WriteCount(), 0u);
-  EXPECT_FALSE(driver.running());
-  EXPECT_EQ(driver.error_count(), 0u);
+  EXPECT_FALSE(driver.IsRunning());
+  EXPECT_EQ(driver.GetErrorCount(), 0u);
   // retry_ms ごとに読み直す（200 ms で 0, 50, 100, 150 の 4 回）
   ASSERT_EQ(bus.ops.size(), 4u);
   for (size_t i = 0; i < bus.ops.size(); ++i) {
@@ -216,7 +216,7 @@ TEST(LSM6DS3TRCDriver, WrongIdWritesNothing)
   // 正しい相手になったら、走り出す
   bus.who = LSM6DS3TRC::WHO_AM_I_VALUE;
   EXPECT_GT(TickUntilSample(driver, bus, s), 0);
-  EXPECT_TRUE(driver.running());
+  EXPECT_TRUE(driver.IsRunning());
 }
 
 TEST(LSM6DS3TRCDriver, IdReadFailureRetries)
@@ -226,8 +226,8 @@ TEST(LSM6DS3TRCDriver, IdReadFailureRetries)
   LSM6DS3TRCDriver driver(bus, TestConfig());
   LSM6DS3TRCSample s = {};
   ASSERT_GT(TickUntilSample(driver, bus, s), 0);
-  EXPECT_EQ(driver.error_count(), 1u);
-  EXPECT_EQ(driver.reinit_count(), 0u);
+  EXPECT_EQ(driver.GetErrorCount(), 1u);
+  EXPECT_EQ(driver.GetReinitCount(), 0u);
   ExpectRead(bus.ops[0], 0x0F, 1);
   ExpectRead(bus.ops[1], 0x0F, 1);
   EXPECT_EQ(bus.ops[1].t - bus.ops[0].t, 50u);
@@ -241,9 +241,9 @@ TEST(LSM6DS3TRCDriver, ConfigWriteFailureRestarts)
   LSM6DS3TRCDriver driver(bus, TestConfig());
   LSM6DS3TRCSample s = {};
   ASSERT_GT(TickUntilSample(driver, bus, s), 0);
-  EXPECT_TRUE(driver.running());
-  EXPECT_EQ(driver.error_count(), 1u);
-  EXPECT_EQ(driver.reinit_count(), 1u);
+  EXPECT_TRUE(driver.IsRunning());
+  EXPECT_EQ(driver.GetErrorCount(), 1u);
+  EXPECT_EQ(driver.GetReinitCount(), 1u);
 
   // 読み 0x0F、リセット、0x44、0x13（失敗）のあと、retry_ms あけて 0x0F から始め直す
   ASSERT_GE(bus.ops.size(), 12u);
@@ -268,20 +268,20 @@ TEST(LSM6DS3TRCDriver, ReinitAfterConsecutiveErrors)
   bus.fail_data_reads = 5;
   for (int i = 0; i < 4; ++i) {
     EXPECT_FALSE(driver.Tick(bus.now++, s));
-    EXPECT_TRUE(driver.running()) << "failure " << i;
+    EXPECT_TRUE(driver.IsRunning()) << "failure " << i;
   }
   EXPECT_FALSE(driver.Tick(bus.now++, s));
-  EXPECT_FALSE(driver.running());
-  EXPECT_EQ(driver.error_count(), 5u);
-  EXPECT_EQ(driver.reinit_count(), 1u);
+  EXPECT_FALSE(driver.IsRunning());
+  EXPECT_EQ(driver.GetErrorCount(), 5u);
+  EXPECT_EQ(driver.GetReinitCount(), 1u);
 
   // 次の Tick で、WHO_AM_I から始め直す
   EXPECT_FALSE(driver.Tick(bus.now++, s));
   ExpectRead(bus.ops.back(), 0x0F, 1);
 
   ASSERT_GT(TickUntilSample(driver, bus, s), 0);
-  EXPECT_TRUE(driver.running());
-  EXPECT_EQ(driver.reinit_count(), 1u);
+  EXPECT_TRUE(driver.IsRunning());
+  EXPECT_EQ(driver.GetReinitCount(), 1u);
 }
 
 TEST(LSM6DS3TRCDriver, SuccessResetsConsecutiveCount)
@@ -300,10 +300,10 @@ TEST(LSM6DS3TRCDriver, SuccessResetsConsecutiveCount)
   for (int i = 0; i < 4; ++i) {
     EXPECT_FALSE(driver.Tick(bus.now++, s));
   }
-  EXPECT_TRUE(driver.running());
+  EXPECT_TRUE(driver.IsRunning());
   EXPECT_TRUE(driver.Tick(bus.now++, s));
-  EXPECT_EQ(driver.error_count(), 8u);
-  EXPECT_EQ(driver.reinit_count(), 0u);
+  EXPECT_EQ(driver.GetErrorCount(), 8u);
+  EXPECT_EQ(driver.GetReinitCount(), 0u);
 }
 
 TEST(LSM6DS3TRCDriver, TickWraparound)
@@ -344,8 +344,8 @@ TEST(LSM6DS3TRCDriver, ResetWriteFailureRestarts)
   LSM6DS3TRCDriver driver(bus, TestConfig());
   LSM6DS3TRCSample s = {};
   ASSERT_GT(TickUntilSample(driver, bus, s), 0);
-  EXPECT_EQ(driver.error_count(), 1u);
-  EXPECT_EQ(driver.reinit_count(), 1u);
+  EXPECT_EQ(driver.GetErrorCount(), 1u);
+  EXPECT_EQ(driver.GetReinitCount(), 1u);
   ExpectWrite(bus.ops[1], 0x12, 0x01);
   ExpectRead(bus.ops[2], 0x0F, 1);
   EXPECT_EQ(bus.ops[2].t - bus.ops[1].t, 50u);
@@ -358,9 +358,9 @@ TEST(LSM6DS3TRCDriver, ErrorsDuringSettleRestart)
   LSM6DS3TRCDriver driver(bus, TestConfig());
   LSM6DS3TRCSample s = {};
   ASSERT_GT(TickUntilSample(driver, bus, s), 0);
-  EXPECT_TRUE(driver.running());
-  EXPECT_EQ(driver.error_count(), 5u);
-  EXPECT_EQ(driver.reinit_count(), 1u);
+  EXPECT_TRUE(driver.IsRunning());
+  EXPECT_EQ(driver.GetErrorCount(), 5u);
+  EXPECT_EQ(driver.GetReinitCount(), 1u);
 }
 
 }  // namespace rabcl

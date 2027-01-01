@@ -43,7 +43,7 @@ int16_t LD_20MG::CalcMotorOutput()
   return output;
 }
 
-double LD_20MG::GetCmdPos()
+double LD_20MG::GetCmdPos() const
 {
   return cmd_pos_;
 }

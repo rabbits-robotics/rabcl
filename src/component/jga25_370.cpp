@@ -58,17 +58,17 @@ int16_t JGA25_370::CalcMotorOutput()
   return 0;
 }
 
-double JGA25_370::GetCmdValue()
+double JGA25_370::GetCmdValue() const
 {
   return cmd_value_;
 }
 
-double JGA25_370::GetActVel()
+double JGA25_370::GetActVel() const
 {
   return act_vel_;
 }
 
-double JGA25_370::GetActPos()
+double JGA25_370::GetActPos() const
 {
   return act_pos_;
 }
