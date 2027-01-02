@@ -337,6 +337,24 @@ TEST(NeckController, PitchIdlesWithoutTarget)
   const NeckController neck(Config());
   EXPECT_EQ(neck.UpdatePitch(PitchTarget(), {}, Running(0.0f)).action, JointAction::IDLE);
 }
+
+TEST(NeckController, IsValidChecksConfig)
+{
+  const auto valid = [](void (* change)(NeckConfig &)) {
+      NeckConfig config = Config();
+      change(config);
+      return NeckController(config).IsValid();
+    };
+  EXPECT_TRUE(valid([](NeckConfig &) {}));
+  EXPECT_FALSE(valid([](NeckConfig & c) {c.yaw_pid.output_max = 0.0f;}));
+  EXPECT_FALSE(valid([](NeckConfig & c) {c.yaw_pid.integral_max = -1.0f;}));
+  EXPECT_FALSE(valid([](NeckConfig & c) {c.yaw_ramp_rate = 0.0f;}));
+  EXPECT_FALSE(valid([](NeckConfig & c) {c.pitch_min = c.pitch_max;}));
+  EXPECT_FALSE(valid([](NeckConfig & c) {c.pitch_max = NAN;}));
+  EXPECT_FALSE(valid([](NeckConfig & c) {c.pitch_gravity_ff = NAN;}));
+  EXPECT_FALSE(valid([](NeckConfig & c) {c.dt_max_s = 0.0f;}));
+  EXPECT_TRUE(valid([](NeckConfig & c) {c.yaw_pid.integral_max = 0.0f;}));
+}
 }  // namespace rabcl
 
 int main(int argc, char ** argv)

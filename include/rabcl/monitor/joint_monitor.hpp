@@ -23,6 +23,9 @@ class JointMonitor
 public:
   explicit JointMonitor(const JointMonitorConfig & config);
 
+  // 設定が使えるか。起動時に見る
+  bool IsValid() const;
+
   // フィードバックを 1 枚受けるたびに呼ぶ
   void OnFeedback(const MotorState & state, int64_t now_us);
   // 決まった周期で呼ぶ。途絶したら state.enabled も落とす（戻ったときに、切 → 入になる）。

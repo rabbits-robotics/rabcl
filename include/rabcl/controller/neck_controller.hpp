@@ -56,6 +56,9 @@ class NeckController
 public:
   explicit NeckController(const NeckConfig & config);
 
+  // 設定が使えるか。起動時に見る
+  bool IsValid() const;
+
   // 出力の target は、なだらかにしたあとの関節角の目標。
   // 止めた関節は、いつも DISABLE（Pitch も同じ）。
   // フィードバックが無い間と途絶中は SKIP、フィードバックがそろうまでと目標が無い間は IDLE。

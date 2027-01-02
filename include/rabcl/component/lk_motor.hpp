@@ -18,7 +18,8 @@ public:
   // 実機では未確認。止める条件を付ける前に、台上で止まることを確かめる
   bool EncodeDisable(CanMotorFrame & out) const override;
   void EncodeIdle(CanMotorFrame & out) const override;
-  // フィードバックが一度も無い間と、途絶中だけ必要
+  // 止めていなければ、フィードバックが一度も無い間と、途絶中だけ必要。
+  // 止めたあとは読み出さないので、途絶のままになる
   bool NeedsWakeUp(const JointStatus & status) const override;
 
 private:

@@ -16,7 +16,9 @@ class DamiaoMotor : public CanMotorBase
 public:
   DamiaoMotor(const CanMotorConfig & config, DamiaoModel model);
 
-  // 速度モードでは、0x200 を足した ID も 11 bit 以内
+  // 速度モードでは、0x200 を足した ID も 11 bit 以内。
+  // フィードバックの先頭バイトは ID と状態が重なるので、状態を読めなくなる ID
+  // （下位 8 bit のビット 4 かビット 7 が 1。0x10〜0x1F や 0x80 以上など）も使えない
   bool IsValid() const override;
   void EncodeWakeUp(CanMotorFrame & out) const override;
   bool EncodeDisable(CanMotorFrame & out) const override;

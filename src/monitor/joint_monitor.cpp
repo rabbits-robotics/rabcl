@@ -9,6 +9,12 @@ JointMonitor::JointMonitor(const JointMonitorConfig & config)
 {
 }
 
+bool JointMonitor::IsValid() const
+{
+  return config_.timeout_us > 0 &&
+         !std::isnan(config_.trip_effort) && !std::isnan(config_.trip_temperature);
+}
+
 void JointMonitor::OnFeedback(const MotorState & state, int64_t now_us)
 {
   const bool first_or_resumed = status_.rx_count == 0 || status_.stale;

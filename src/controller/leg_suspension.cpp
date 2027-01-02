@@ -1,6 +1,7 @@
 #include "rabcl/controller/leg_suspension.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace rabcl
 {
@@ -8,6 +9,28 @@ LegSuspension::LegSuspension(const LegSuspensionConfig & config)
 : config_(config), posture_(config.posture),
   legs_{Leg(config.damper), Leg(config.damper), Leg(config.damper), Leg(config.damper)}
 {
+}
+
+bool LegSuspension::IsValid() const
+{
+  for (const float azimuth : config_.posture.leg_azimuth) {
+    if (!std::isfinite(azimuth)) {
+      return false;
+    }
+  }
+  // 可動域の両端で、リンクが組める寸法であること
+  const float theta_max = config_.posture.linkage.theta_max;
+  LegPose pose;
+  if (!(theta_max > 0.0f) || !posture_.GetLinkage().Forward(0.0f, pose) ||
+    !posture_.GetLinkage().Forward(theta_max, pose))
+  {
+    return false;
+  }
+  const LegDamperConfig & damper = config_.damper;
+  return config_.posture.drop_min < config_.posture.drop_max &&
+         config_.posture.tilt_radius >= 0.0f && damper.kp >= 0.0f && damper.kd >= 0.0f &&
+         damper.friction_ff >= 0.0f && damper.velocity_tau >= 0.0f && damper.ramp_rate > 0.0f &&
+         config_.load_force >= 0.0f && config_.dt_max_s > 0.0f;
 }
 
 JointOutput LegSuspension::Update(

@@ -40,7 +40,7 @@ void LkMotor::EncodeIdle(CanMotorFrame & out) const
 
 bool LkMotor::NeedsWakeUp(const JointStatus & status) const
 {
-  return status.rx_count == 0 || status.stale;
+  return !status.tripped && (status.rx_count == 0 || status.stale);
 }
 
 bool LkMotor::Supports(ControlMode mode) const

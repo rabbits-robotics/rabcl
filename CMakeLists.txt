@@ -123,6 +123,9 @@ if(BUILD_TESTING)
   ament_add_gtest(test_feeder_sequence test/test_feeder_sequence.cpp)
   target_link_libraries(test_feeder_sequence rabcl)
 
+  ament_add_gtest(test_joint_stop test/test_joint_stop.cpp)
+  target_link_libraries(test_joint_stop rabcl)
+
   ament_add_gtest(test_bno055 test/test_bno055.cpp)
   target_link_libraries(test_bno055 rabcl)
 

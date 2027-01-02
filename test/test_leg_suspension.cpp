@@ -219,6 +219,29 @@ TEST(LegSuspension, KeepsStepAfterHours)
       0.3f + 0.004f * static_cast<float>(i), 1e-5f);
   }
 }
+
+TEST(LegSuspension, IsValidChecksConfig)
+{
+  const auto valid = [](void (* change)(LegSuspensionConfig &)) {
+      LegSuspensionConfig config = Config();
+      change(config);
+      return LegSuspension(config).IsValid();
+    };
+  EXPECT_TRUE(valid([](LegSuspensionConfig &) {}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.posture.drop_max = c.posture.drop_min;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.posture.tilt_radius = -0.1f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.posture.leg_azimuth[3] = NAN;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.posture.linkage.theta_max = 0.0f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.posture.linkage.coupler_length = 0.001f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.damper.kp = -1.0f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.damper.kd = -1.0f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.damper.friction_ff = -0.1f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.damper.velocity_tau = -0.1f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.damper.ramp_rate = 0.0f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.load_force = -1.0f;}));
+  EXPECT_FALSE(valid([](LegSuspensionConfig & c) {c.dt_max_s = 0.0f;}));
+  EXPECT_TRUE(valid([](LegSuspensionConfig & c) {c.load_force = 0.0f;}));
+}
 }  // namespace rabcl
 
 int main(int argc, char ** argv)

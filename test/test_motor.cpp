@@ -392,10 +392,34 @@ TEST(DamiaoMotor, IsValidChecksVelocityId)
       config.feedback_id = 0x01;
       return DamiaoMotor(config, DamiaoModel::DM2325).IsValid();
     };
-  EXPECT_TRUE(valid(0x5FF, ControlMode::VELOCITY));
+  EXPECT_TRUE(valid(0x56F, ControlMode::VELOCITY));
   EXPECT_FALSE(valid(0x600, ControlMode::VELOCITY));
   EXPECT_TRUE(valid(0x600, ControlMode::MIT));
   EXPECT_FALSE(valid(0x800, ControlMode::MIT));
+}
+
+// フィードバックの先頭バイトで ID と状態が重なり、イネーブル（1）か異常（8 以上）が読めなくなる ID は使えない
+TEST(DamiaoMotor, IsValidRejectsIdThatHidesState)
+{
+  for (uint32_t id = 0; id < 0x200; ++id) {
+    CanMotorConfig config = Config(id, ControlMode::MIT);
+    config.feedback_id = 0x01;
+    const DamiaoMotor motor(config, DamiaoModel::DM4310);
+    bool readable = true;
+    for (uint8_t code = 0; code < 16; ++code) {
+      uint8_t data[8];
+      PackDamiao(static_cast<uint8_t>((id & 0xFF) | (code << 4)), 0, 0, 0, data);
+      MotorState state;
+      ASSERT_TRUE(motor.DecodeFeedback(data, state));
+      if (code == 1) {
+        readable = readable && state.enabled;
+      }
+      if (code >= 8) {
+        readable = readable && state.fault;
+      }
+    }
+    EXPECT_EQ(motor.IsValid(), readable) << id;
+  }
 }
 
 TEST(CanMotorBase, IsValidChecksConfig)
@@ -470,7 +494,7 @@ TEST(CanMotorBase, NeedsWakeUp)
         status.stale = stale;
         status.tripped = tripped;
         EXPECT_EQ(damiao.NeedsWakeUp(status), !tripped);
-        EXPECT_EQ(lk.NeedsWakeUp(status), rx_count == 0 || stale);
+        EXPECT_EQ(lk.NeedsWakeUp(status), !tripped && (rx_count == 0 || stale));
       }
     }
   }

@@ -288,6 +288,28 @@ TEST(OmniChassis, ResetsWhenUnpowered)
   chassis.SetMode(false, true);
   EXPECT_NEAR(chassis.Update(0, TEN, READY, now_us += SLOT_US).target, 0.06f, 1e-5f);
 }
+
+TEST(OmniChassis, IsValidChecksConfig)
+{
+  const auto valid = [](void (* change)(OmniChassisConfig &)) {
+      OmniChassisConfig config = Config();
+      change(config);
+      return OmniChassis(config).IsValid();
+    };
+  EXPECT_TRUE(valid([](OmniChassisConfig &) {}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.wheel_d = 0.0;}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.body_d = 0.0;}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.rot_sign = 0.0f;}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.chassis_vel_max = 0.0f;}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.chassis_rot_max = -1.0f;}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.spin_speed = NAN;}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.wheel_vel_max = 0.0f;}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.wheel_accel_max = NAN;}));
+  EXPECT_FALSE(valid([](OmniChassisConfig & c) {c.dt_max_s = 0.0f;}));
+  EXPECT_TRUE(valid([](OmniChassisConfig & c) {c.rot_sign = 1.0f;}));
+  EXPECT_TRUE(valid([](OmniChassisConfig & c) {c.chassis_rot_max = 0.0f;}));
+  EXPECT_TRUE(valid([](OmniChassisConfig & c) {c.wheel_accel_max = 0.0f;}));
+}
 }  // namespace rabcl
 
 int main(int argc, char ** argv)

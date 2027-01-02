@@ -15,6 +15,15 @@ OmniChassis::OmniChassis(const OmniChassisConfig & config)
 {
 }
 
+bool OmniChassis::IsValid() const
+{
+  return config_.wheel_d > 0.0 && config_.body_d > 0.0 &&
+         (config_.rot_sign == 1.0f || config_.rot_sign == -1.0f) &&
+         config_.chassis_vel_max > 0.0f && config_.chassis_rot_max >= 0.0f &&
+         std::isfinite(config_.spin_speed) && config_.wheel_vel_max > 0.0f &&
+         !std::isnan(config_.wheel_accel_max) && config_.dt_max_s > 0.0f;
+}
+
 WheelSpeeds OmniChassis::Distribute(const ChassisCommand & command, float neck_yaw) const
 {
   // 並進は、合成の大きさで切る（向きは保つ。斜めでも上限は同じ）

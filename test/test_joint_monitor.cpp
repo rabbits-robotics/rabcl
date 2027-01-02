@@ -1,3 +1,4 @@
+#include <cmath>
 #include <cstdint>
 
 #include <gtest/gtest.h>
@@ -204,6 +205,20 @@ TEST(JointMonitor, NeverReceivedIsNotStale)
   monitor.OnFeedback(Enabled(), START_US + 1000);
   EXPECT_EQ(monitor.GetStatus().fresh_count, 1u);
   EXPECT_TRUE(monitor.GetStatus().enable_edge);
+}
+
+TEST(JointMonitor, IsValidChecksConfig)
+{
+  const auto valid = [](void (* change)(JointMonitorConfig &)) {
+      JointMonitorConfig config = Limited();
+      change(config);
+      return JointMonitor(config).IsValid();
+    };
+  EXPECT_TRUE(valid([](JointMonitorConfig &) {}));
+  EXPECT_FALSE(valid([](JointMonitorConfig & c) {c.timeout_us = 0;}));
+  EXPECT_FALSE(valid([](JointMonitorConfig & c) {c.trip_effort = NAN;}));
+  EXPECT_FALSE(valid([](JointMonitorConfig & c) {c.trip_temperature = NAN;}));
+  EXPECT_TRUE(valid([](JointMonitorConfig & c) {c.trip_effort = 0.0f;}));
 }
 }  // namespace rabcl
 

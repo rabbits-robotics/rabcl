@@ -45,6 +45,9 @@ class OmniChassis
 public:
   explicit OmniChassis(const OmniChassisConfig & config);
 
+  // 設定が使えるか。起動時に見る
+  bool IsValid() const;
+
   // 指令を 4 輪の速度に分ける。上限もここで掛ける。neck_yaw [rad] は首 Yaw の今の関節角
   WheelSpeeds Distribute(const ChassisCommand & command, float neck_yaw) const;
 

@@ -583,20 +583,45 @@ TEST_F(FeederSequenceTest, NoBurstAfterServoReturns)
   EXPECT_NEAR(HoleError(), 0.0f, 2.0f);
 }
 
-// 接続し直す前に放したら、戻ったあとは 1 つも出さない
-TEST_F(FeederSequenceTest, NoStepAfterReturnWhenReleased)
+// 応答が無いまま放して、切れる直前にもう 1 回叩く。つながり直したあとは、放したままなら 1 つも出さない
+TEST(FeederSequence, NoStepAfterReturnWhenReleased)
 {
-  Connect();
-  Run(FORWARD, 1);
-  servo_.SetResponding(false);
-  Run(STOP, 2);
-  Run(FORWARD, 1);
-  Run(STOP, 100);
-  servo_.SetResponding(true);
-  RunUntil(FeederSequenceState::READY, STOP, 101);
-  servo_.ClearWrites();
-  Run(STOP, 100);
-  EXPECT_TRUE(Moves().empty());
+  int pressed_just_before = 0;
+  for (int hold = 0; hold < 60; ++hold) {
+    for (int gap = 1; gap < 10; ++gap) {
+      FakeSt3215 servo;
+      FeederSequence sequence(servo, Config());
+      int64_t now_us = 0;
+      const auto run = [&](Feeder::Mode mode, int ticks) {
+          for (int i = 0; i < ticks; ++i) {
+            sequence.Step(mode, false, now_us);
+            servo.Advance(static_cast<float>(TICK_US) / 1e6f);
+            now_us += TICK_US;
+          }
+        };
+      run(STOP, 25);  // 送りと状態の読みが、同じ Step に重ならないようにずらす
+      ASSERT_EQ(sequence.GetStatus().state, FeederSequenceState::READY);
+      run(FORWARD, 1);
+      servo.SetResponding(false);
+      run(FORWARD, hold);
+      run(STOP, gap);
+      const int32_t cells = sequence.GetStatus().cells;
+      const bool connected = sequence.GetStatus().state == FeederSequenceState::READY;
+      run(FORWARD, 1);
+      const bool waiting = sequence.GetStatus().cells == cells;
+      run(STOP, 10);
+      pressed_just_before += connected && waiting && sequence.GetStatus().cells == cells ? 1 : 0;
+      run(STOP, 90);
+      ASSERT_EQ(sequence.GetStatus().state, FeederSequenceState::NOT_READY);
+      servo.SetResponding(true);
+      const int32_t cells_before_return = sequence.GetStatus().cells;
+      run(STOP, 200);
+      ASSERT_EQ(sequence.GetStatus().state, FeederSequenceState::READY);
+      const int32_t added = sequence.GetStatus().cells - cells_before_return;
+      EXPECT_EQ(added, 0) << "hold " << hold << " gap " << gap;
+    }
+  }
+  EXPECT_GT(pressed_just_before, 0);  // 出す前に切れた場合を、本当に通っている
 }
 }  // namespace
 }  // namespace rabcl

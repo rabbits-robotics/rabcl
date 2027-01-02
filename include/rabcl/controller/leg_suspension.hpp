@@ -35,6 +35,9 @@ public:
 
   explicit LegSuspension(const LegSuspensionConfig & config);
 
+  // 設定が使えるか。起動時に見る
+  bool IsValid() const;
+
   // leg: 0〜3。BodyPostureConfig の leg_azimuth と同じ並び。範囲の外なら SKIP。
   // neck_yaw [rad] は首 Yaw の今の関節角。
   // 止めた脚は、いつも DISABLE。イネーブルの前、フィードバックが無い間、途絶中は SKIP。

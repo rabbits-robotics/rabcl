@@ -12,6 +12,13 @@ NeckController::NeckController(const NeckConfig & config)
 {
 }
 
+bool NeckController::IsValid() const
+{
+  return config_.yaw_pid.output_max > 0.0f && config_.yaw_pid.integral_max >= 0.0f &&
+         config_.yaw_ramp_rate > 0.0f && config_.pitch_min < config_.pitch_max &&
+         std::isfinite(config_.pitch_gravity_ff) && config_.dt_max_s > 0.0f;
+}
+
 JointOutput NeckController::UpdateYaw(
   const YawTarget & target, const BodyMotion & body, const JointStatus & yaw, int64_t now_us)
 {
